@@ -34,7 +34,9 @@ def _is_amount(m: re.Match) -> bool:
 
 def _register(m: re.Match) -> str:
     # «өр 15000000», «нь 20000000»: 2 үсэгтэй үг + зай + дугуй дүн. Регистрийн 5–6 дахь орон нь өдөр тул 00 байдаггүй.
-    if m.group()[2].isspace() and m.group().endswith("0000") and m.group()[:2].islower():
+    # «УБ 15000000» шиг хоёулаа том үсэг, эсвэл өмнө нь «регистр» гэсэн бол эргэлзээтэй тул нууна.
+    if (m.group()[2].isspace() and m.group().endswith("0000") and m.group()[1].islower()
+            and not re.search(r"регистр\w*\W*$", m.string[:m.start()], re.IGNORECASE)):
         return m.group()
     return MASK
 

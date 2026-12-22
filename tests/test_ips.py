@@ -168,3 +168,14 @@ def test_income_debt_age_rules(d, ability):
 def test_new_rules_never_raise():
     p = plan({"профайл": "Хамгаалалттай", "чадвар": "Бага", "хүсэл": "Бага"}, нас=70, сарын_орлого=1e6, нийт_өр=40e6)
     assert p["профайл"]["профайл"] == "Хамгаалалттай" and p["профайл"]["чадвар"] == "Бага"
+
+
+@pytest.mark.parametrize("id_,code", [("tentsvertei", "боломжтой"), ("osoltiin", "боломжтой"), ("zorchiltei", "бодит_бус")])
+def test_demo_example_verdicts(id_, code):
+    ex = next(e for e in demo.examples() if e["id"] == id_)
+    t = ex["тоо"]
+    p = ips.build(ips.PlanRequest(үр_дүн=ex["үр_дүн"], нэмэлт={k: v for k, v in t.items() if k in ips.Details.model_fields}))
+    assert p["зорилгын_шалгалт"]["код"] == code
+    if code == "боломжтой":
+        assert 0 < t["сарын_нэмэлт"] <= t["сарын_орлого"] - t["сарын_зарлага"]
+        assert not any("Сарын хуримтлал чинь" in w for w in p["анхааруулга"])

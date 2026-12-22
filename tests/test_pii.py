@@ -54,3 +54,13 @@ def test_doubtful_numbers_are_masked():
     assert clean_pii("утас 15000000") == f"утас {MASK}"
     assert clean_pii("данс 5000000000") == f"данс {MASK}"
     assert clean_pii("регистр УБ 90010000") == f"регистр {MASK}"
+
+
+def test_register_versus_amount():
+    for raw in ["УБ90010112", "уб90010112", "уб 90010112", "УБ-90010112"]:
+        assert clean_pii(f"{raw} байна") == f"{MASK} байна", raw
+    assert clean_pii("регистр: өр90010112") == f"регистр: {MASK}"
+    for raw in ["өр 90010112", "өр90010000", "УБ 15000000"]:  # эргэлзээтэй → нууна
+        assert "9001" not in clean_pii(raw) and "15000000" not in clean_pii(raw), raw
+    for text in ["өр 15000000", "нь 20000000", "Өр 15000000 байгаа"]:
+        assert clean_pii(text) == text
