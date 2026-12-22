@@ -359,7 +359,6 @@ input[type="number"], input[type="text"], select { height: 44px; padding: 0 12px
 .doc-head p { margin: 0; }
 .doc section, #ips-steps { margin-top: 28px; }
 .doc .ips div { grid-template-columns: 190px 1fr; }
-#ips-doc { background: var(--bg); padding: 6px 18px; }
 #ips-steps ol { margin: 0; padding-left: 22px; }
 #ips-steps li { padding: 4px 0; }
 .sign { display: none; }
@@ -454,3 +453,28 @@ main {
 .matrix .tbl td.risky { background: #FDE8E8; font-weight: 600; }
 .matrix .tbl td.safe { background: #FEF6DC; font-weight: 600; }
 @media (max-width: 420px) { .matrix .tbl th, .matrix .tbl td { padding: 8px 3px; font-size: 11px; } .matrix .tbl td { font-size: 14px; } }
+
+/* ---------- 3B: хураангуй, гулсуур, хураагддаг хэсэг ---------- */
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.sum { display: grid; gap: 12px; }
+.verdict .level p { margin: 4px 0 0; color: #fff; font-weight: 600; }
+.if-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; margin: 12px 0; }
+.if-sliders label { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.if-sliders output { font-weight: 600; color: var(--navy); font-variant-numeric: tabular-nums; }
+.if-sliders input { width: 100%; height: 44px; margin: 0; accent-color: var(--teal); cursor: pointer; }
+.if-sliders input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.if-table { table-layout: fixed; }
+.if-table td { overflow-wrap: anywhere; }
+.if-table td.changed { font-weight: 700; color: var(--navy); }
+#if-card .goal-verdict { margin: 12px 0; }
+#if-card .btn { margin-top: 12px; }
+#if-card.wait #if-rows, #if-card.wait #if-verdict { opacity: .45; }
+.fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h2 { margin: 0; flex: 1; }
+.fold > summary .muted { order: 3; flex-basis: 100%; font-size: 14px; }
+.fold > summary::after { content: "＋"; color: var(--teal); font-size: 24px; font-weight: 600; line-height: 1; }
+.fold[open] > summary::after { content: "－"; }
+@media screen { .doc-body.collapsed { display: none; } #doc-warnings { display: none; } }
+@media (max-width: 720px) { .if-sliders { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .topbar-right { gap: 10px; } .if-table th, .if-table td { padding: 8px 4px; } }

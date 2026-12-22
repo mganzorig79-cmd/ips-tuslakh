@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="app.js?v=8" defer></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="app.js?v=9" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -18,6 +18,7 @@
         <span class="logo-mark">IPS</span><span class="logo-word">туслах</span>
       </a>
       <div class="topbar-right">
+        <a class="nav-link" href="#chat" aria-label="Асуулт асуух"><span class="long">Асуулт асуух</span><span class="short">Асуулт</span></a>
         <a class="nav-link" href="/results.html" aria-label="Загварын үр дүн"><span class="long">Загварын үр дүн</span><span class="short">Үр дүн</span></a>
         <span id="demo-pill" class="pill pill-demo" hidden>Demo горим</span>
       </div>
@@ -142,18 +143,44 @@
           <span class="verdict-name" id="profile-badge"></span>
           <p id="profile-desc"></p>
         </div>
+        <div class="sum">
+          <div class="level"><span>Зорилгод хүрэх үү?</span><strong id="sum-goal"></strong><small id="sum-goal-why"></small></div>
+          <div class="level"><span>Дараагийн алхам</span><p id="sum-step"></p></div>
+        </div>
+      </div>
+      <div id="warnings"></div>
+
+      <div class="card">
+        <h2>Яагаад ийм профайл вэ?</h2>
         <div class="levels">
           <div class="level"><span>Эрсдэл даах чадвар</span><strong id="lvl-ability"></strong><small id="why-ability"></small></div>
           <div class="level"><span>Эрсдэл даах хүсэл</span><strong id="lvl-willing"></strong><small id="why-willing"></small></div>
         </div>
+        <p class="hint">Профайл нь энэ хоёрын бага нь.</p>
       </div>
-      <div id="warnings"></div>
 
       <div class="card" id="goal-card" hidden>
         <h2>Зорилгод хүрэх үү?</h2>
         <div class="goal-line" id="goal-line"></div>
         <p class="goal-verdict" id="goal-verdict"></p>
         <p class="hint" id="goal-hint"></p>
+      </div>
+
+      <div class="card" id="if-card">
+        <h2>Хэрэв хугацаа, хуримтлалаа өөрчилбөл…</h2>
+        <div class="if-sliders">
+          <div><label for="if-years">Хугацаа <output id="if-years-out" for="if-years"></output></label><input id="if-years" type="range" min="0.5" max="30" step="0.5"></div>
+          <div><label for="if-monthly">Сарын хуримтлал <output id="if-monthly-out" for="if-monthly"></output></label><input id="if-monthly" type="range" min="0"></div>
+        </div>
+        <table class="tbl if-table">
+          <thead><tr><th scope="col"><span class="sr-only">Үзүүлэлт</span></th><th scope="col">Одоо</th><th scope="col">Хэрэв</th></tr></thead>
+          <tbody id="if-rows"></tbody>
+        </table>
+        <p class="goal-verdict" id="if-verdict" role="status"></p>
+        <div id="if-warnings"></div>
+        <p class="error" id="if-error" role="alert" hidden></p>
+        <p class="hint">Зөвхөн харьцуулалт, амлалт биш. Дээрх үр дүн, доорх баримт өөрчлөгдөхгүй. Таалагдвал маягтын тоогоо засаад «IPS гаргах» дарна уу.</p>
+        <button class="btn btn-outline btn-sm" id="if-reset" type="button">Анхны тоо руу буцаах</button>
       </div>
 
       <div class="card">
@@ -178,34 +205,37 @@
         <p class="hint" id="stress-amount"></p>
       </div>
 
-      <div class="card" id="sec-card" hidden>
-        <h2>Танд тохирох үнэт цаас, хэрэгсэл</h2>
+      <details class="card fold" id="sec-card">
+        <summary><h2>Танд тохирох үнэт цаас, хэрэгсэл</h2><span class="muted" id="sec-count"></span></summary>
         <p class="muted">Тодорхой компани биш, хэрэгслийн төрлийг таны хугацаа, профайл, хөрвөх чадвараар шүүв. Мөр дээр дарвал дэлгэрэнгүй гарна.</p>
         <div id="sec-list"></div>
         <p class="hint" id="sec-src"></p>
-      </div>
+      </details>
 
       <article class="card doc" id="doc">
         <div class="doc-head">
           <div><h2>Хөрөнгө оруулалтын бодлогын баримт бичиг</h2><p class="muted" id="doc-date"></p></div>
           <button class="btn btn-outline btn-sm no-print" id="print-btn" type="button">PDF болгож хадгалах</button>
         </div>
-        <dl class="ips" id="ips-doc"></dl>
-        <div id="ips-full"></div>
-        <div id="ips-steps"></div>
+        <div id="doc-warnings"></div>
+        <button class="btn btn-outline btn-sm no-print" id="doc-toggle" type="button" aria-expanded="false" aria-controls="doc-body">Баримтыг бүрэн харах</button>
+        <div class="doc-body collapsed" id="doc-body">
+          <div id="ips-full"></div>
+          <section id="ips-steps"></section>
+        </div>
         <p class="hint">Бодит шийдвэр гаргахын өмнө СЗХ-ны зөвшөөрөлтэй хөрөнгө оруулалтын зөвлөхтэй зөвлөлдөнө үү. Сургалтын жишээ, хөрөнгө оруулалтын зөвлөгөө биш.</p>
         <div class="sign"><span>Гарын үсэг</span><span>Огноо</span></div>
       </article>
 
-      <div class="card" id="ml-card">
-        <h3>Туршилтын үзүүлэлт</h3>
+      <details class="card fold" id="ml-card">
+        <summary><h2>Туршилтын үзүүлэлт</h2><span class="muted">ML оноо, профайлд нөлөөлөхгүй</span></summary>
         <p class="hint">ML загварын таасан эрсдэл даах чадвар. Нарийвчлал нь 0.638, хамгийн олон ангиллыг үргэлж таахад 0.632: бараг ижил. Профайл, хуваарилалтад ашиглаагүй.</p>
         <div id="ml-body"></div>
-      </div>
+      </details>
     </section>
 
     <!-- 4. Чат -->
-    <section class="wrap section" aria-labelledby="chat-title">
+    <section class="wrap section" id="chat" aria-labelledby="chat-title">
       <div class="card">
         <h2 id="chat-title">Асуулт асуух</h2>
         <p class="muted">Хариултыг зөвхөн Монголбанк, СЗХ, МХБ, хууль тогтоомж зэрэг эх сурвалжаас өгнө.</p>

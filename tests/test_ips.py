@@ -266,3 +266,24 @@ def test_explanation_never_mentions_missing_input():
     for w in ("нөөц", "орлого", "өр", "нас", "зарлага"):
         assert w not in fp["чадварын_тайлбар"].split(". ", 1)[1].lower().replace("хугацаа", "").split()
     assert "гэсэн" not in fp["хүслийн_тайлбар"]
+
+
+# ---------- Үе шат 3B ----------
+def test_example_reserve_text_matches_numbers():
+    import demo
+    ex = demo.examples()[0]
+    months = ex["тоо"]["хадгаламж"] / ex["тоо"]["сарын_зарлага"]
+    assert f"{months:g} сарын зардалтай тэнцэх нөөц" in ex["текст"]
+
+
+def test_first_step_fixes_the_biggest_problem():
+    assert "Өндөр хүүтэй" in plan(өндөр_хүүтэй_өр=True, зорилтот_дүн=1e9, хугацаа_жил=5)["алхам"][0]
+    assert "өөрчилнө" in plan(зорилтот_дүн=1e9, хугацаа_жил=5)["алхам"][0]          # бодит бус зорилго
+    assert "хэдэн жилийн дараа" in plan({"хугацаа_жил": None}, хугацаа_жил=None)["алхам"][0]
+    assert "нөөц" in plan(хугацаа_жил=7)["алхам"][0].lower()
+
+
+def test_conflict_review_is_in_the_document():
+    row = lambda p: dict(p["баримт"][7]["мөр"])["Хянах давтамж"]
+    assert row(plan({"зөрчил": True}, хугацаа_жил=7)).startswith("3 сарын дараа")
+    assert row(plan(хугацаа_жил=7)).startswith("Жилд нэг удаа")

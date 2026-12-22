@@ -106,6 +106,10 @@ async function init() {
   $("ask-skip").addEventListener("click", () => { $("ask-years").value = ""; submitPlan(true); });
   $("chat-form").addEventListener("submit", onAsk);
   $("goal-text").addEventListener("input", () => { updateCount(); clearPending(); });
+  $("doc-toggle").addEventListener("click", toggleDoc);
+  $("if-years").addEventListener("input", () => changeWhatIf("хугацаа_жил", Number($("if-years").value)));
+  $("if-monthly").addEventListener("input", () => changeWhatIf("сарын_нэмэлт", Number($("if-monthly").value)));
+  $("if-reset").addEventListener("click", resetWhatIf);
   $("print-btn").addEventListener("click", () => window.print());
   $("ips-form").addEventListener("input", updateForm);
   updateForm();
@@ -181,6 +185,7 @@ function resetForm() {
   clearPending();
   updateCount();
   updateForm();
+  stopWhatIf();
   $("result-section").hidden = true;
   $("form-error").hidden = true;
   exampleIdx = 0;
@@ -226,6 +231,7 @@ async function submitPlan(skipYears = false) {
 
   const btn = $("submit-btn");
   $("ask-box").hidden = true;
+  stopWhatIf();
   $("result-section").hidden = true;  // хуучин үр дүн шинэ мэдээллийнх мэт харагдахаас сэргийлнэ
   setBusy(btn, true, "Боловсруулж байна…");
   const stop = showProgress();
@@ -241,8 +247,9 @@ async function submitPlan(skipYears = false) {
       $("ask-years").focus();
       return;
     }
-    const plan = await postJSON("/ips-plan", { үр_дүн: an.үр_дүн, нэмэлт: buildDetails() });
-    renderResult(an, risk, plan);
+    const details = buildDetails();
+    const plan = await postJSON("/ips-plan", { үр_дүн: an.үр_дүн, нэмэлт: details });
+    renderResult(an, risk, plan, details);
     clearPending();
     $("result-section").hidden = false;
     $("result-section").scrollIntoView({ behavior: "smooth" });
@@ -286,14 +293,7 @@ function buildRiskBody() {
   };
 }
 
-function reviewFrequency(r) {
-  const y = r.хугацаа_жил;
-  let base = y != null && y <= 3 ? "6 сар тутам" : "Жилд нэг удаа";
-  if (r.зөрчил) base = "3 сарын дараа (зөрчлийг шийдсэний дараа) дахин, цаашид " + base.toLowerCase();
-  return base + ". Ажил, гэр бүл, орлогод томоохон өөрчлөлт гарвал даруй.";
-}
-
-function renderResult(an, risk, plan) {
+function renderResult(an, risk, plan, details) {
   const r = { ...an.үр_дүн, хугацаа_жил: plan.хугацаа_жил, чадвар: plan.профайл.чадвар, хүсэл: plan.профайл.хүсэл };
   const profile = plan.профайл.профайл;
 
@@ -319,11 +319,18 @@ function renderResult(an, risk, plan) {
   list.push(...plan.профайл.шалтгаан, ...plan.анхааруулга);
   $("warnings").replaceChildren(...list.map((w) => el("div", { class: "warning" }, el("strong", {}, "Анхаар: "), w)));
 
-  renderGoal(plan.зорилгын_шалгалт);
+  // Хураангуй: зорилго, эхний алхам
+  const g = plan.зорилгын_шалгалт;
+  $("sum-goal").textContent = goalWord(g);
+  $("sum-goal-why").textContent = g ? g.дүгнэлт : "Зорилтот дүн, хугацаагаа бөглөвөл гарна.";
+  $("sum-step").textContent = plan.алхам[0];
+
+  renderGoal(g);
+  renderWhatIf(an, details, plan);
   renderAlloc(plan);
   renderStress(plan);
   renderSecurities(plan);
-  renderDoc(r, plan, profile);
+  renderDoc(plan, list);
   renderML(risk);
 }
 
@@ -343,6 +350,86 @@ function renderGoal(g) {
   $("goal-hint").textContent = (today ? `Үнэ жилд ${g.инфляцын_таамаг}% өснө гэж таамаглав. Сарын хуримтлалаа нэмэхгүй гэж тооцов. ` : "") + `Харьцуулсан лавлах: 12 сарын төгрөгийн хадгаламж, татварын дараа ойролцоогоор ${g.лавлах_хүү_татварын_дараа}%. `
     + (["эрсдэлтэй", "бодит_бус"].includes(g.код) ? `Энэ хүүгээр хүрэхэд сард ${fmtMoney(g.хэрэгтэй_сарын_хуримтлал)} хуримтлуулна. ` : "")
     + "Хэрэгтэй өгөөж нь амлалт биш, тооцоо.";
+}
+
+const GOAL_WORD = { "хүрнэ": "Хуримтлалаараа хүрнэ", "боломжтой": "Боломжтой", "эрсдэлтэй": "Эрсдэлтэй", "бодит_бус": "Бодит бус" };
+const goalWord = (g) => (g ? GOAL_WORD[g.код] : "Тооцоогүй");
+
+// ---------- «Хэрэв … бол»: хадгалсан /analyze хариугаар зөвхөн /ips-plan дуудна ----------
+const IF_DELAY_MS = 300;
+let whatIf = null;  // {an, details, plan, change}: сүүлийн үр дүн ба гулсуураар өөрчилсөн утга
+let ifTimer = null;
+let ifSeq = 0;      // хоцорч ирсэн хариуг үл тооно
+
+function stopWhatIf() {
+  clearTimeout(ifTimer);
+  ifSeq += 1;
+}
+
+function renderWhatIf(an, details, plan) {
+  whatIf = { an, details, plan, change: {} };
+  resetWhatIf();
+}
+
+function resetWhatIf() {
+  stopWhatIf();
+  whatIf.change = {};
+  const y = whatIf.plan.хугацаа_жил, m = whatIf.details.сарын_нэмэлт ?? 0;
+  $("if-years").max = Math.max(30, Math.ceil(y ?? 0));
+  $("if-years").value = y ?? 5;
+  const top = Math.max(1e6, Math.ceil((m * 3) / 1e6) * 1e6);
+  $("if-monthly").max = top;
+  $("if-monthly").step = top / 100;
+  $("if-monthly").value = m;
+  showWhatIf(whatIf.plan);
+}
+
+function changeWhatIf(key, value) {
+  whatIf.change[key] = value;
+  labelWhatIf();
+  stopWhatIf();
+  const seq = ifSeq;
+  $("if-card").classList.add("wait");
+  ifTimer = setTimeout(async () => {
+    const { an, details, change } = whatIf;
+    // Хугацааг хоёуланд нь солино: «текст, маягт зөрж байна» гэсэн илүү анхааруулга гарахгүй
+    const r = "хугацаа_жил" in change ? { ...an.үр_дүн, хугацаа_жил: change.хугацаа_жил } : an.үр_дүн;
+    try {
+      const plan = await postJSON("/ips-plan", { үр_дүн: r, нэмэлт: { ...details, ...change } });
+      if (seq === ifSeq) showWhatIf(plan);
+    } catch (x) {
+      if (seq !== ifSeq) return;
+      $("if-card").classList.remove("wait");
+      $("if-rows").replaceChildren();
+      $("if-verdict").textContent = "";
+      $("if-warnings").replaceChildren();
+      $("if-error").textContent = x.message;
+      $("if-error").hidden = false;
+    }
+  }, IF_DELAY_MS);
+}
+
+function labelWhatIf() {
+  const y = whatIf.change.хугацаа_жил ?? whatIf.plan.хугацаа_жил, m = whatIf.change.сарын_нэмэлт ?? whatIf.details.сарын_нэмэлт ?? 0;
+  $("if-years-out").textContent = y == null ? "тодорхойгүй" : `${y} жил`;
+  $("if-monthly-out").textContent = fmtMoney(m);
+}
+
+function showWhatIf(plan) {
+  labelWhatIf();
+  $("if-card").classList.remove("wait");
+  $("if-error").hidden = true;
+  const now = whatIf.plan;
+  const need = (p) => { const g = p.зорилгын_шалгалт; return !g ? "—" : g.хэрэгтэй_өгөөж == null ? "1000%+" : `${g.хэрэгтэй_өгөөж}%`; };
+  const stocks = (p) => `${p.хуваарилалт.filter((a) => ["МХБ ТОП-20", "Гадаад индексийн ETF"].includes(a.ангилал)).reduce((s, a) => s + a.хувь, 0)}%`;
+  const rows = [["Зорилго", (p) => goalWord(p.зорилгын_шалгалт)], ["Хэрэгтэй өгөөж, жилд", need], ["Профайл", (p) => p.профайл.профайл], ["Хувьцаа, ETF", stocks]];
+  $("if-rows").replaceChildren(...rows.map(([label, f]) => el("tr", {}, el("th", { scope: "row" }, label), el("td", {}, f(now)),
+    el("td", { class: f(now) === f(plan) ? "" : "changed" }, f(plan)))));
+  const g = plan.зорилгын_шалгалт;
+  $("if-verdict").textContent = g ? g.дүгнэлт : "Зорилтот дүнгээ маягтад бичвэл хэрэгтэй өгөөж гарна.";
+  const known = [...now.профайл.шалтгаан, ...now.анхааруулга];
+  const fresh = [...plan.профайл.шалтгаан, ...plan.анхааруулга].filter((w) => !known.includes(w));
+  $("if-warnings").replaceChildren(...fresh.map((w) => el("div", { class: "warning" }, el("strong", {}, "Анхаар: "), w)));
 }
 
 // ---------- Хуваарилалт: SVG donut + зөвшөөрөгдөх хүрээ ----------
@@ -423,7 +510,6 @@ const STATUS = { "Тохиромжтой": ["ok", "✓"], "Нөхцөлтэй": 
 const RISK = ["", "Маш бага", "Бага", "Дунд", "Өндөр", "Маш өндөр"];
 
 function renderSecurities(plan) {
-  $("sec-card").hidden = false;
   const groups = Object.keys(STATUS).map((st) => {
     const items = plan.үнэт_цаас.filter((i) => i.төлөв === st);
     if (!items.length) return null;
@@ -432,6 +518,7 @@ function renderSecurities(plan) {
       el("h3", {}, el("span", { class: "st", "aria-hidden": "true" }, icon), st),
       ...items.map((i) => securityRow(i, cls)));
   });
+  $("sec-count").textContent = Object.keys(STATUS).map((st) => `${st} ${plan.үнэт_цаас.filter((i) => i.төлөв === st).length}`).join(" · ");
   $("sec-list").replaceChildren(...groups.filter(Boolean));
   const m = plan.лавлах;
   $("sec-src").textContent = `Лавлах тоог ${m.шинэчилсэн}-нд шалгасан: бодлогын хүү ${m.бодлогын_хүү.утга}% (${m.бодлогын_хүү.огноо}), инфляц ${m.инфляц.утга}% (${m.инфляц.огноо}). Өнгөрсөн хүү ирээдүйн өгөөжийг амлахгүй.`;
@@ -451,20 +538,20 @@ function securityRow(i, cls) {
 }
 
 // ---------- Баримт бичиг ----------
-function renderDoc(r, plan, profile) {
+function renderDoc(plan, warnings) {
   $("doc-date").textContent = `Боловсруулсан огноо: ${plan.огноо}`;
   const row = ([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v));
-  $("ips-doc").replaceChildren(...[
-    ["Зорилго", r.зорилго],
-    ["Хугацаа", r.хугацаа_жил != null ? `${r.хугацаа_жил} жил` : "Тодорхойгүй"],
-    ["Хөрвөх чадвар", `${r.хөрвөх_чадвар} (мөнгөө хэр хурдан бэлэн болгох хэрэгцээ)`],
-    ["Эрсдэл", `Чадвар: ${r.чадвар}, хүсэл: ${r.хүсэл}. Профайл: ${profile}`],
-    ["Хязгаарлалт", r.тусгай_хязгаарлалт || "Тусгай хязгаарлалт дурдаагүй"],
-    ["Хянах давтамж", reviewFrequency(r)],
-  ].map(row));
+  // Дэлгэц дээр анхааруулга дээр нь ил байгаа тул эндэхийг зөвхөн PDF-д гаргана
+  $("doc-warnings").replaceChildren(...(warnings.length ? [el("h3", {}, "Анхааруулга"), el("ul", {}, ...warnings.map((w) => el("li", {}, w)))] : []));
   $("ips-full").replaceChildren(...plan.баримт.map((s, i) =>
     el("section", {}, el("h3", {}, `${i + 1}. ${s.гарчиг}`), el("dl", { class: "ips" }, ...s.мөр.map(row)))));
   $("ips-steps").replaceChildren(el("h3", {}, "Дараагийн алхмууд"), el("ol", {}, ...plan.алхам.map((t) => el("li", {}, t))));
+}
+
+function toggleDoc() {
+  const closed = $("doc-body").classList.toggle("collapsed");
+  $("doc-toggle").setAttribute("aria-expanded", String(!closed));
+  $("doc-toggle").textContent = closed ? "Баримтыг бүрэн харах" : "Баримтыг хураах";
 }
 
 function renderML(risk) {
@@ -499,6 +586,16 @@ function renderML(risk) {
 }
 
 // ---------- Чат ----------
+// «файл.pdf, х. 7–9 — Гарчиг» → «Гарчиг, 7–9-р хуудас». Лавлах тоонд «Эх, огноо — холбоос» ирнэ.
+function sourceItem(s) {
+  const at = s.indexOf(" — ");
+  const where = at < 0 ? s : s.slice(0, at), rest = at < 0 ? "" : s.slice(at + 3);
+  if (rest.startsWith("https://")) return el("li", {}, `${where}, `, el("a", { href: rest, target: "_blank", rel: "noopener" }, "эх мэдээ"));
+  const page = where.match(/, х\. (.+)$/);
+  const name = rest || (page ? where.slice(0, page.index) : where);
+  return el("li", {}, el("span", { class: "file" }, name), page ? `, ${page[1]}-р хуудас` : "");
+}
+
 async function onAsk(e) {
   e.preventDefault();
   const input = $("chat-input");
@@ -521,11 +618,7 @@ async function onAsk(e) {
     if (res.эх_сурвалж && res.эх_сурвалж.length) {
       const ul = el("ul");
       for (const s of res.эх_сурвалж) {
-        const [where, title] = s.split(" — ");
-        const [file, ...page] = where.split(", ");
-        ul.append(el("li", {}, el("span", { class: "file" }, file), page.length ? `, ${page.join(", ")}` : "",
-          title ? el("span", { class: "muted" }, " — ",
-            title.startsWith("https://") ? el("a", { href: title, target: "_blank", rel: "noopener" }, "эх мэдээ") : title) : null));
+        ul.append(sourceItem(s));
       }
       msg.append(el("div", { class: "sources" }, el("b", {}, "Эх сурвалж:"), ul));
     }
