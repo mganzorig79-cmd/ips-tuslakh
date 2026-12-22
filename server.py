@@ -148,7 +148,15 @@ def get_results():
 
 
 # public/ хавтсыг "/" хаяг дээр үйлчилнэ (index.html автоматаар нээгдэнэ).
-app.mount("/", StaticFiles(directory=config.PUBLIC_DIR, html=True), name="public")
+class FreshStaticFiles(StaticFiles):
+    """Хөтөч файл бүрийг шинэ эсэхийг асууж байж ашиглана (өөрчлөгдөөгүй бол 304). Deploy-ийн дараа хуучин дизайн үлдэхгүй."""
+    def file_response(self, *args, **kwargs):
+        res = super().file_response(*args, **kwargs)
+        res.headers["Cache-Control"] = "no-cache"
+        return res
+
+
+app.mount("/", FreshStaticFiles(directory=config.PUBLIC_DIR, html=True), name="public")
 
 
 if __name__ == "__main__":
