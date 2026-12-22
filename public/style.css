@@ -423,3 +423,12 @@ main {
   .footer { min-height: 250px; }
 }
 @media print { body, main { background: none; padding: 0; } .card { box-shadow: none; } }
+
+/* Хугацаа асуух хэсэг, зорилгын жижиг тоо */
+.ask-years { margin-top: 20px; padding: 16px; background: #F0FDFA; border-left: 4px solid var(--teal); }
+.ask-years .label { margin: 0; }
+.ask-years .hint { margin: 4px 0 12px; }
+.ask-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-row input { flex: 1 1 140px; max-width: 220px; }
+.goal-cell small { display: block; color: var(--muted); font-size: 13px; }
+@media (max-width: 420px) { .ask-row input { max-width: none; flex-basis: 100%; } .ask-row .btn { flex: 1 1 auto; } }

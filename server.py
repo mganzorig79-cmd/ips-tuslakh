@@ -13,6 +13,7 @@ import config
 import demo
 import extract
 import ips
+import market_answers
 import rag
 import results
 import risk
@@ -133,6 +134,8 @@ class AskRequest(BaseModel):
 @app.post("/ask")
 async def ask(req: AskRequest):
     q = check_text(req.question, "Асуулт")
+    if direct := market_answers.answer(q):  # одоогийн хүү, инфляц: хуудасны тоотой ижил, Gemini-гүй
+        return direct
     if config.DEMO_MODE:
         return await with_deadline(demo.ask, config.ASK_TIMEOUT_S, q, "DEMO_MODE=true")
     # Gemini гацсан бол нөөц хариунд дахин embedding дуудахгүй (offline) — эс бөгөөс дахин хүлээнэ

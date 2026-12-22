@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script src="app.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -60,6 +60,7 @@
             <summary>Зорилгын тоо <span class="muted">хэрэгтэй өгөөжийг тооцно</span></summary>
             <div class="grid">
               <div class="field"><label for="f-goal">Зорилтот дүн (₮)</label><input id="f-goal" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-today">Зорилтот дүн өнөөдрийн үнээр үү?</label><select id="f-today"><option value="Тийм">Тийм</option><option value="Үгүй">Үгүй, ирээдүйн үнээр</option></select><small class="say"></small></div>
               <div class="field"><label for="f-years">Хугацаа (жил)</label><input id="f-years" type="number" min="0.25" max="60" step="0.25" inputmode="decimal"><small class="say"></small></div>
               <div class="field"><label for="f-currency">Зорилгын валют</label><select id="f-currency"><option value="Төгрөг">Төгрөг</option><option value="Ам.доллар">Ам.доллар</option></select><small class="say"></small></div>
               <div class="field"><label for="f-initial">Хөрөнгө оруулах эхний дүн (₮)</label><input id="f-initial" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
@@ -113,6 +114,15 @@
           <div class="actions">
             <button class="btn btn-primary" id="submit-btn" type="submit">IPS гаргах</button>
             <button class="btn btn-outline" id="reset-btn" type="button">Дахин эхлэх</button>
+          </div>
+          <div class="ask-years" id="ask-box" role="group" aria-labelledby="ask-label" hidden>
+            <label class="label" for="ask-years" id="ask-label">Энэ мөнгө хэдэн жилийн дараа хэрэгтэй вэ?</label>
+            <p class="hint">Таны текст, маягтаас хугацаа олдсонгүй. Хугацаанаас хамаарч тохирох хэрэгсэл өөр болно.</p>
+            <div class="ask-row">
+              <input id="ask-years" type="number" min="0.25" max="60" step="0.25" inputmode="decimal" placeholder="Жишээ нь: 5">
+              <button class="btn btn-teal" id="ask-go" type="button">Үргэлжлүүлэх</button>
+              <button class="btn btn-outline" id="ask-skip" type="button">Одоохондоо мэдэхгүй</button>
+            </div>
           </div>
           <p class="progress" id="progress" role="status" hidden></p>
           <p class="error" id="form-error" role="alert" hidden></p>

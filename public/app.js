@@ -25,6 +25,7 @@ const CLIENT_TIMEOUT_MS = 75_000;
 
 let examples = [];
 let exampleIdx = 0;
+let pending = null;  // хугацаа асуух үед хадгалсан /analyze-ийн хариу: {text, an}
 
 // ---------- Туслах ----------
 function el(tag, attrs = {}, ...children) {
@@ -97,9 +98,14 @@ async function init() {
   });
   $("example-btn").addEventListener("click", fillExample);
   $("reset-btn").addEventListener("click", resetForm);
-  $("ips-form").addEventListener("submit", onSubmit);
+  $("ips-form").addEventListener("submit", (e) => { e.preventDefault(); submitPlan(); });
+  $("ask-go").addEventListener("click", () => {
+    if ($("ask-years").value) submitPlan();
+    else $("ask-years").focus();
+  });
+  $("ask-skip").addEventListener("click", () => { $("ask-years").value = ""; submitPlan(true); });
   $("chat-form").addEventListener("submit", onAsk);
-  $("goal-text").addEventListener("input", updateCount);
+  $("goal-text").addEventListener("input", () => { updateCount(); clearPending(); });
   $("print-btn").addEventListener("click", () => window.print());
   $("ips-form").addEventListener("input", updateForm);
   updateForm();
@@ -139,6 +145,7 @@ function setChoice(name, value) {
 
 function fillExample() {
   const ex = examples[exampleIdx % examples.length];
+  clearPending();
   exampleIdx += 1;
   $("goal-text").value = ex.текст;
   const t = ex.тоо || {};
@@ -157,6 +164,7 @@ function fillExample() {
   $("f-expense").value = t.сарын_зарлага ?? "";
   $("f-job").value = t.ажлын_тогтвортой ?? "";
   $("f-currency").value = "Төгрөг";
+  $("f-today").value = "Тийм";
   $("f-baddebt").checked = false;
   setChoice("drop", t.уналтад);
   setChoice("exp", t.туршлага);
@@ -169,6 +177,7 @@ function fillExample() {
 
 function resetForm() {
   $("ips-form").reset();
+  clearPending();
   updateCount();
   updateForm();
   $("result-section").hidden = true;
@@ -179,8 +188,13 @@ function resetForm() {
 }
 
 // ---------- IPS гаргах ----------
-async function onSubmit(e) {
-  e.preventDefault();
+function clearPending() {
+  pending = null;
+  $("ask-box").hidden = true;
+  $("ask-years").value = "";
+}
+
+async function submitPlan(skipYears = false) {
   const text = $("goal-text").value.trim();
   const err = $("form-error");
   err.hidden = true;
@@ -192,27 +206,43 @@ async function onSubmit(e) {
     return;
   }
 
+  // Хугацаагаа нэмж хариулсан бол өмнөх хариуг ашиглана, /analyze-ийг дахин дуудахгүй
+  const known = pending?.text === text ? pending.an : null;
   const bad = [...$("ips-form").querySelectorAll("input[type=number]")].find((i) => !i.checkValidity());
   if (bad) {
-    bad.closest("details").open = true;
+    const box = bad.closest("details");
+    if (box) box.open = true;
     err.textContent = `«${bad.labels[0].textContent}» талбарын утгыг шалгана уу. ${bad.validationMessage}`;
     err.hidden = false;
     bad.focus();
     return;
   }
 
+  if (known && $("ask-years").value) {
+    $("f-years").value = $("ask-years").value;
+    updateForm();
+  }
+
   const btn = $("submit-btn");
+  $("ask-box").hidden = true;
   $("result-section").hidden = true;  // хуучин үр дүн шинэ мэдээллийнх мэт харагдахаас сэргийлнэ
   setBusy(btn, true, "Боловсруулж байна…");
   const stop = showProgress();
   const riskBody = buildRiskBody();
   try {
     const [an, risk] = await Promise.all([
-      postJSON("/analyze", { text }),
+      known ?? postJSON("/analyze", { text }),
       riskBody ? postJSON("/risk-score", riskBody).catch((x) => ({ _error: x.message })) : Promise.resolve(null),
     ]);
+    pending = { text, an };
+    if (an.үр_дүн.хугацаа_жил == null && num("f-years") == null && !skipYears) {
+      $("ask-box").hidden = false;
+      $("ask-years").focus();
+      return;
+    }
     const plan = await postJSON("/ips-plan", { үр_дүн: an.үр_дүн, нэмэлт: buildDetails() });
     renderResult(an, risk, plan);
+    clearPending();
     $("result-section").hidden = false;
     $("result-section").scrollIntoView({ behavior: "smooth" });
   } catch (x) {
@@ -239,7 +269,7 @@ function buildDetails() {
     нийт_өр: num("f-debt"), хадгаламж: num("f-savings"), зорилтот_дүн: num("f-goal"),
     эхний_дүн: num("f-initial"), сарын_нэмэлт: num("f-monthly"), хугацаа_жил: num("f-years"),
     ажлын_тогтвортой: $("f-job").value || null, уналтад: picked("drop")[0] ?? null, туршлага: picked("exp")[0] ?? null,
-    зорилгын_валют: $("f-currency").value, өндөр_хүүтэй_өр: $("f-baddebt").checked, хориг: picked("ban"),
+    зорилгын_валют: $("f-currency").value, өнөөдрийн_үнээр: $("f-today").value === "Тийм", өндөр_хүүтэй_өр: $("f-baddebt").checked, хориг: picked("ban"),
   };
 }
 
@@ -297,14 +327,16 @@ function renderResult(an, risk, plan) {
 function renderGoal(g) {
   $("goal-card").hidden = !g;
   if (!g) return;
-  const need = g.хэрэгтэй_өгөөж;
-  const cell = (label, value, cls = "") => el("div", { class: `goal-cell ${cls}` }, el("span", {}, label), el("strong", {}, value));
+  const pct = (v) => (v == null ? "1000%+" : `${v}%`);
+  const today = g.өнөөдрийн_үнээр;
+  const cell = (label, value, cls = "", small = null) =>
+    el("div", { class: `goal-cell ${cls}` }, el("span", {}, label), el("strong", {}, value), small ? el("small", {}, small) : null);
   $("goal-line").replaceChildren(
     cell("Өөрийн хуримтлал", sayMoney(g.өөрийн_хуримтлал) || "0 ₮"),
-    cell("Зорилтот дүн", sayMoney(g.зорилтот_дүн)),
-    cell("Хэрэгтэй өгөөж, жилд", need == null ? "1000%+" : `${need}%`, `is-${g.код}`));
+    cell(today ? "Зорилго, үнийн өсөлттэй" : "Зорилтот дүн", sayMoney(g.тооцсон_дүн), "", today ? `өнөөдрийн үнээр ${sayMoney(g.зорилтот_дүн)}` : null),
+    cell("Хэрэгтэй өгөөж, жилд", pct(g.хэрэгтэй_өгөөж), `is-${g.код}`, today ? `үнийн өсөлтгүйгээр ${pct(g.инфляцгүй_өгөөж)}` : null));
   $("goal-verdict").textContent = g.дүгнэлт;
-  $("goal-hint").textContent = `Харьцуулсан лавлах: 12 сарын төгрөгийн хадгаламж, татварын дараа ойролцоогоор ${g.лавлах_хүү_татварын_дараа}%. `
+  $("goal-hint").textContent = (today ? `Үнэ жилд ${g.инфляцын_таамаг}% өснө гэж таамаглав. ` : "") + `Харьцуулсан лавлах: 12 сарын төгрөгийн хадгаламж, татварын дараа ойролцоогоор ${g.лавлах_хүү_татварын_дараа}%. `
     + (["эрсдэлтэй", "бодит_бус"].includes(g.код) ? `Энэ хүүгээр хүрэхэд сард ${fmtMoney(g.хэрэгтэй_сарын_хуримтлал)} хуримтлуулна. ` : "")
     + "Хэрэгтэй өгөөж нь амлалт биш, тооцоо.";
 }
@@ -468,7 +500,8 @@ async function onAsk(e) {
         const [where, title] = s.split(" — ");
         const [file, ...page] = where.split(", ");
         ul.append(el("li", {}, el("span", { class: "file" }, file), page.length ? `, ${page.join(", ")}` : "",
-          title ? el("span", { class: "muted" }, ` — ${title}`) : null));
+          title ? el("span", { class: "muted" }, " — ",
+            title.startsWith("https://") ? el("a", { href: title, target: "_blank", rel: "noopener" }, "эх мэдээ") : title) : null));
       }
       msg.append(el("div", { class: "sources" }, el("b", {}, "Эх сурвалж:"), ul));
     }

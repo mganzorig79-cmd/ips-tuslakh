@@ -26,6 +26,11 @@ BASE = {
     "Өсөлтийн": {MNT: 10, GOV: 15, CORP: 10, USD: 10, TOP: 25, INTL: 20, GOLD: 10},
 }
 
+# Таамаг дүрэм: эх сурвалжаар баталгаажуулаагүй босго. Өөрчлөх бол зөвхөн энд засна.
+DEBT_YEARS_MID = 3   # нийт өр / жилийн орлого үүнээс их → чадвар дээд тал нь «Дунд»
+DEBT_YEARS_LOW = 6   # үүнээс их → чадвар «Бага»
+AGE_MID = 65         # энэ наснаас → чадвар дээд тал нь «Дунд»
+
 
 class Extracted(BaseModel):
     """/analyze-ийн гаргасан талбарууд."""
@@ -58,6 +63,7 @@ class Details(BaseModel):
     уналтад: Literal["Бүгдийг зарна", "Хэсгийг зарна", "Хүлээнэ", "Нэмж авна"] | None = None
     туршлага: Literal["Байхгүй", "Бага зэрэг", "Туршлагатай"] | None = None
     зорилгын_валют: Literal["Төгрөг", "Ам.доллар"] = "Төгрөг"
+    өнөөдрийн_үнээр: bool = True  # зорилтот дүн өнөөдрийн үнээр бол инфляцаар өсгөж тооцно
     өндөр_хүүтэй_өр: bool = False
     хориг: list[Literal["Компанийн бонд", "Гадаад хөрөнгө", "Тамхи, архи", "Уул уурхай"]] = Field(default=[], max_length=4)
 
@@ -75,6 +81,14 @@ def market() -> dict:
 @lru_cache(maxsize=1)
 def instruments() -> list[dict]:
     return json.loads((config.DATA_DIR / "instruments.json").read_text(encoding="utf-8"))
+
+
+def market_age_warning() -> str | None:
+    mk = market()
+    days = (date.today() - date.fromisoformat(mk["шинэчилсэн"])).days
+    if days <= mk["хуучирах_хоног"]:
+        return None
+    return f"Лавлах хүү, инфляцын тоо {days} хоногийн өмнөх байна. Шийдвэр гаргахаас өмнө шинэ тоог шалгаарай."
 
 
 def money(v: float) -> str:
@@ -104,9 +118,11 @@ def final_profile(r: Extracted, d: Details, horizon: float | None) -> dict:
             return to
         return cur
 
-    if horizon is not None and horizon <= 3:
+    if horizon is None:
+        ability = cap(ability, 1, "Хугацаа тодорхойгүй тул чадвар «Дунд»-аас дээш гарахгүй.")
+    elif horizon <= 3:
         ability = cap(ability, 0, f"Хугацаа {years(horizon)} (3 жил ба түүнээс бага) тул чадвар «Бага».")
-    elif horizon is not None and horizon < 5:
+    elif horizon < 5:
         ability = cap(ability, 1, f"Хугацаа {years(horizon)} (5 жилд хүрэхгүй) тул чадвар «Дунд»-аас дээш гарахгүй.")
     m = reserve_months(d)
     if m is not None and m < 1:
@@ -117,6 +133,17 @@ def final_profile(r: Extracted, d: Details, horizon: float | None) -> dict:
         ability = cap(ability, 0, "Өндөр хүүтэй өртэй тул чадвар «Бага». Эхлээд өрөө бууруулна.")
     if d.ажлын_тогтвортой == "Тогтворгүй":
         ability = cap(ability, 1, "Орлого тогтворгүй тул чадвар «Дунд»-аас дээш гарахгүй.")
+    # Доорх гурвын босго нь таамаг дүрэм. Мэдээлэл дутуу бол алгасна.
+    if d.сарын_зарлага and d.сарын_орлого is not None and d.сарын_зарлага >= d.сарын_орлого:
+        ability = cap(ability, 0, "Сарын зарлага орлогоос багагүй тул чадвар «Бага» (таамаг дүрэм).")
+    if d.нийт_өр and d.сарын_орлого:
+        debt_years = d.нийт_өр / (d.сарын_орлого * 12)
+        if debt_years > DEBT_YEARS_LOW:
+            ability = cap(ability, 0, f"Нийт өр жилийн орлогоос {DEBT_YEARS_LOW} дахинаас их тул чадвар «Бага» (таамаг дүрэм).")
+        elif debt_years > DEBT_YEARS_MID:
+            ability = cap(ability, 1, f"Нийт өр жилийн орлогоос {DEBT_YEARS_MID} дахинаас их тул чадвар «Дунд»-аас дээш гарахгүй (таамаг дүрэм).")
+    if d.нас is not None and d.нас >= AGE_MID:
+        ability = cap(ability, 1, f"Нас {AGE_MID} ба түүнээс дээш тул чадвар «Дунд»-аас дээш гарахгүй (таамаг дүрэм).")
     if d.уналтад == "Бүгдийг зарна":
         will = cap(will, 0, "20% уналтад бүгдийг зарна гэсэн тул хүсэл «Бага».")
     elif d.уналтад == "Хэсгийг зарна":
@@ -151,19 +178,22 @@ def required_return(goal: float, pv: float, pmt: float, yrs: float) -> float | N
     return ((1 + hi) ** 12 - 1) * 100
 
 
-def goal_check(d: Details, horizon: float | None) -> dict | None:
+def goal_check(d: Details, horizon: float | None, invest: float | None) -> dict | None:
+    """invest: нөөц санг хассаны дараа хөрөнгө оруулах дүн (хуваарилалттай ижил)."""
     if not d.зорилтот_дүн or horizon is None or horizon <= 0:
         return None
     mk = market()
-    pv, pmt, n = d.эхний_дүн or 0, d.сарын_нэмэлт or 0, max(1, round(horizon * 12))
+    pv, pmt, n = invest or 0, d.сарын_нэмэлт or 0, max(1, round(horizon * 12))
     net = mk["хадгаламж_12сар"]["тооцоонд"] * (1 - mk["хүүгийн_татвар"] / 100)
     high, infl = mk["өндөр_өгөөжийн_босго"]["утга"], mk["инфляцын_таамаг"]["утга"]
-    need = required_return(d.зорилтот_дүн, pv, pmt, horizon)
     goal_infl = d.зорилтот_дүн * (1 + infl / 100) ** horizon
+    need_plain = required_return(d.зорилтот_дүн, pv, pmt, horizon)
     need_infl = required_return(goal_infl, pv, pmt, horizon)
+    # Дүгнэлт, өнгө, сарын хуримтлал бүгд нэг зорилтоос гарна
+    goal, need = (goal_infl, need_infl) if d.өнөөдрийн_үнээр else (d.зорилтот_дүн, need_plain)
 
     i = (1 + net / 100) ** (1 / 12) - 1
-    gap = d.зорилтот_дүн - pv * (1 + i) ** n
+    gap = goal - pv * (1 + i) ** n
     pmt_need = max(0.0, gap * i / ((1 + i) ** n - 1))
     if need == 0:
         code, text = "хүрнэ", "Өөрийн хуримтлал дангаараа зорилтот дүнд хүрнэ. Эрсдэл нэмэх шаардлагагүй."
@@ -173,13 +203,11 @@ def goal_check(d: Details, horizon: float | None) -> dict | None:
         code, text = "эрсдэлтэй", "Хадгаламжийн хүүгээр хүрэхгүй. Эрсдэл нэмэхээс өмнө хуримтлалаа нэмэх, хугацаагаа сунгахыг бодоорой."
     else:
         code, text = "бодит_бус", "Энэ өгөөжид найдах нь бодит бус. Дүн, хугацаа, хуримтлалынхаа аль нэгийг өөрчлөх хэрэгтэй."
-    if code in ("хүрнэ", "боломжтой") and (need_infl is None or need_infl > net):
-        more = "маш өндөр өгөөж" if need_infl is None else f"жилд {need_infl:.1f}% өгөөж"
-        text += f" Гэхдээ үнэ жилд {infl:g}% өсвөл {more} хэрэгтэй болно. Хуримтлалаа жил бүр нэмээрэй."
+    rounded = lambda v: None if v is None else round(v, 1)
     return {
-        "зорилтот_дүн": d.зорилтот_дүн, "өөрийн_хуримтлал": pv + pmt * n,
-        "хэрэгтэй_өгөөж": None if need is None else round(need, 1),
-        "инфляцтай_дүн": round(goal_infl), "инфляцтай_өгөөж": None if need_infl is None else round(need_infl, 1),
+        "зорилтот_дүн": d.зорилтот_дүн, "өнөөдрийн_үнээр": d.өнөөдрийн_үнээр, "тооцсон_дүн": round(goal), "өөрийн_хуримтлал": pv + pmt * n,
+        "хэрэгтэй_өгөөж": rounded(need), "инфляцгүй_өгөөж": rounded(need_plain),
+        "инфляцтай_дүн": round(goal_infl), "инфляцтай_өгөөж": rounded(need_infl),
         "инфляцын_таамаг": infl, "лавлах_хүү_татварын_дараа": round(net, 1),
         "хэрэгтэй_сарын_хуримтлал": round(pmt_need, -3), "код": code, "дүгнэлт": text,
     }
@@ -210,6 +238,11 @@ def allocate(profile: str, r: Extracted, d: Details, horizon: float | None) -> t
             if why not in notes:
                 notes.append(why)
 
+    if horizon is None:
+        why = "Хугацаа тодорхойгүй тул хувьцаа, ETF-ийг хасаж бонд, хадгаламжид шилжүүлэв."
+        move(TOP, GOV, 100, why)
+        move(INTL, MNT, 100, why)
+        move(GOLD, MNT, 100, why)  # алтыг алтны ETF-ээр авдаг
     if horizon is not None and horizon <= 3:
         why = f"Хугацаа {years(horizon)} тул хувьцаа, алт, компанийн бондыг хасаж хадгаламжид шилжүүлэв."
         for c in (TOP, INTL, GOLD, CORP):
@@ -257,7 +290,9 @@ def judge(ins: dict, mix: dict, level: int, r: Extracted, d: Details, horizon: f
     if cls is None:
         bad.append("Алдагдлын эрсдэл нь энэ IPS-ийн хүрээнээс гадуур.")
     else:
-        if horizon is not None and horizon < ins["доод_хугацаа"]:
+        if horizon is None and cls in (TOP, INTL, GOLD):
+            bad.append("Хугацаа тодорхойгүй тул оруулаагүй. Хугацаагаа тогтоовол дахин тооцно.")
+        elif horizon is not None and horizon < ins["доод_хугацаа"]:
             bad.append(f"Дор хаяж {years(ins['доод_хугацаа'])} байршуулах хэрэгтэй, таны хугацаа {years(horizon)}.")
         elif horizon is not None and ins["доод_хугацаа"] > 0:
             good.append(f"Таны хугацаа ({years(horizon)}) хангалттай.")
@@ -318,13 +353,16 @@ def build(req: PlanRequest) -> dict:
     horizon = d.хугацаа_жил if d.хугацаа_жил is not None else r.хугацаа_жил
     fp = final_profile(r, d, horizon)
     mix, tilt = allocate(fp["профайл"], r, d, horizon)
-    goal, res = goal_check(d, horizon), reserve_plan(d)
+    res = reserve_plan(d)
 
     invest, warnings = d.эхний_дүн, []
+    if horizon is None:
+        warnings.append("Хугацаа тодорхойгүй байна. Мөнгө хэдэн жилийн дараа хэрэгтэйг тогтоох хүртэл хувьцаа, ETF оруулаагүй.")
     if invest and res and res["чөлөөт"] is not None and invest > res["чөлөөт"]:
         invest = res["чөлөөт"]
         warnings.append(f"Оруулахаар төлөвлөсөн {money(d.эхний_дүн)}-өөс {res['сар']} сарын нөөц ({money(res['зорилт'])}) "
                         f"тусад нь үлдээвэл хөрөнгө оруулахад {money(invest)} үлдэнэ. Доорх дүнг үүгээр тооцов.")
+    goal = goal_check(d, horizon, invest)
     if d.өндөр_хүүтэй_өр:
         warnings.append("Өндөр хүүтэй өрөө эхэлж төлөх нь баталгаагүй өгөөж хөөхөөс илүү найдвартай хэмнэлт.")
     if d.сарын_нэмэлт and d.сарын_орлого and d.сарын_зарлага is not None and d.сарын_нэмэлт > d.сарын_орлого - d.сарын_зарлага:
@@ -334,9 +372,8 @@ def build(req: PlanRequest) -> dict:
     deposit = (invest or 0) * mix[MNT] / 100
     if deposit > mk["хадгаламжийн_даатгал"]:
         warnings.append(f"Хадгаламжийн дүн {money(deposit)} болж байна. Нэг банкинд даатгал {money(mk['хадгаламжийн_даатгал'])} хүртэл тул банкуудад хуваана.")
-    age_days = (date.today() - date.fromisoformat(mk["шинэчилсэн"])).days
-    if age_days > mk["хуучирах_хоног"]:
-        warnings.append(f"Лавлах хүү, инфляцын тоо {age_days} хоногийн өмнөх байна. Шийдвэр гаргахаас өмнө шинэ тоог шалгаарай.")
+    if old := market_age_warning():
+        warnings.append(old)
 
     alloc = []
     for c in CLASSES:
@@ -356,14 +393,14 @@ def build(req: PlanRequest) -> dict:
     if goal is None:
         ret = [["Хэрэгтэй өгөөж", "Зорилтот дүн, хугацаа, хуримтлалаа оруулбал тооцно"]]
     else:
-        need = goal["хэрэгтэй_өгөөж"]
-        need_i = goal["инфляцтай_өгөөж"]
+        pct = lambda v: "Жилд 1000%-иас их буюу тооцох боломжгүй" if v is None else f"Жилд {v:g}%"
+        today = goal["өнөөдрийн_үнээр"]
         ret = [
-            ["Зорилтот дүн", money(goal["зорилтот_дүн"])],
+            ["Зорилтот дүн", money(goal["зорилтот_дүн"]) + (" (өнөөдрийн үнээр)" if today else "")],
+            *([["Үнийн өсөлттэй дүн", f"{money(goal['тооцсон_дүн'])} (үнэ жилд {goal['инфляцын_таамаг']:g}% өснө гэж таамаглав)"]] if today else []),
             ["Өөрийн хуримтлал", f"{money(goal['өөрийн_хуримтлал'])} (өгөөжгүйгээр)"],
-            ["Хэрэгтэй өгөөж", "Жилд 1000%-иас их буюу тооцох боломжгүй" if need is None else f"Жилд {need:g}%"],
-            ["Үнийн өсөлтийг тооцвол", f"Жилд {goal['инфляцын_таамаг']:g}% өсвөл дүн {money(goal['инфляцтай_дүн'])} болно; хэрэгтэй өгөөж "
-             + ("тооцох боломжгүй өндөр" if need_i is None else f"жилд {need_i:g}%")],
+            ["Хэрэгтэй өгөөж", pct(goal["хэрэгтэй_өгөөж"])],
+            ["Үнийн өсөлт", f"Тооцохгүй бол: {pct(goal['инфляцгүй_өгөөж'])}" if today else "Оруулсан дүнг ирээдүйн үнээр гэж үзэж, нэмж тооцоогүй"],
             ["Дүгнэлт", goal["дүгнэлт"]],
         ]
         if goal["код"] in ("эрсдэлтэй", "бодит_бус"):

@@ -30,3 +30,27 @@ def test_amounts_and_normal_text_kept():
     text = ("3 жилийн дараа байр авна. Сард 500 мянга хадгална. 50000000 төгрөг, "
             "80 000 000₮, 5,000,000 төгрөг, 12.5 хувь, 2026 он, 25 сая.")
     assert clean_pii(text) == text
+
+
+def test_round_amounts_without_currency_kept():
+    for text in ["хадгаламж 15000000 байгаа", "10000000-г 5 жилд өсгөнө", "85000000 төгрөг",
+                 "хадгаламж 85000000 байгаа", "өр 15000000 төгрөг бий", "хуримтлал нь 20000000 болсон",
+                 "дансанд 15000000 байгаа", "1500000000 хуримтлуулна"]:
+        assert clean_pii(text) == text
+
+
+def test_phone_and_account_masked():
+    assert clean_pii("99112233") == MASK
+    assert clean_pii("утас 9911-2233") == f"утас {MASK}"
+    assert clean_pii("+976 88112233") == MASK
+    assert clean_pii("данс 5012345678") == f"данс {MASK}"
+    assert clean_pii("дансны дугаар: 5012345678.") == f"дансны дугаар: {MASK}."
+    assert clean_pii("5012345678 руу шилжүүл") == f"{MASK} руу шилжүүл"
+
+
+def test_doubtful_numbers_are_masked():
+    for raw in ["99000000", "88110000", "70001234", "12345678", "97699000000", "5012340000"]:  # утас байж болзошгүй
+        assert clean_pii(f"{raw} гэсэн") == f"{MASK} гэсэн", raw
+    assert clean_pii("утас 15000000") == f"утас {MASK}"
+    assert clean_pii("данс 5000000000") == f"данс {MASK}"
+    assert clean_pii("регистр УБ 90010000") == f"регистр {MASK}"

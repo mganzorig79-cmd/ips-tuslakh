@@ -73,7 +73,7 @@ def test_required_return_math():
 
 
 def test_suggested_monthly_saving_reaches_goal():
-    g = plan(зорилтот_дүн=100e6, эхний_дүн=1e6, сарын_нэмэлт=0, хугацаа_жил=5)["зорилгын_шалгалт"]
+    g = plan(зорилтот_дүн=100e6, эхний_дүн=1e6, сарын_нэмэлт=0, хугацаа_жил=5, өнөөдрийн_үнээр=False)["зорилгын_шалгалт"]
     assert g["код"] == "бодит_бус"
     i = (1 + g["лавлах_хүү_татварын_дараа"] / 100) ** (1 / 12) - 1
     assert ips.future_value(1e6, g["хэрэгтэй_сарын_хуримтлал"], 60, i) == pytest.approx(100e6, rel=0.01)
@@ -103,3 +103,68 @@ def test_endpoint_and_demo_examples():
 @pytest.mark.parametrize("bad", [{"хугацаа_жил": -1}, {"эхний_дүн": -5}, {"туршлага": "???"}, {"нас": 5}])
 def test_bad_input_rejected(bad):
     assert client.post("/ips-plan", json={"үр_дүн": R, "нэмэлт": bad}).status_code == 422
+
+
+# ---------- Demo Day, үе шат 1 ----------
+def goal(**d):
+    return plan(**d)["зорилгын_шалгалт"]
+
+
+def test_goal_uses_amount_left_after_reserve():
+    p = plan(эхний_дүн=20e6, хадгаламж=20e6, сарын_зарлага=5e6, зорилтот_дүн=50e6, хугацаа_жил=10, сарын_нэмэлт=0)
+    g = p["зорилгын_шалгалт"]
+    assert p["хөрөнгө_оруулах_дүн"] == 5e6 and g["өөрийн_хуримтлал"] == 5e6
+    assert g["инфляцгүй_өгөөж"] == pytest.approx(25.9, abs=0.05)  # 9.6% биш
+
+
+def test_goal_in_todays_prices_is_default():
+    g = goal(зорилтот_дүн=30e6, хугацаа_жил=7, эхний_дүн=4e6, сарын_нэмэлт=200e3)
+    assert g["өнөөдрийн_үнээр"] is True
+    assert g["хэрэгтэй_өгөөж"] == pytest.approx(20, abs=0.1) and g["код"] == "бодит_бус"
+    assert g["инфляцгүй_өгөөж"] == pytest.approx(8.8, abs=0.05)
+    assert g["тооцсон_дүн"] == pytest.approx(30e6 * 1.07 ** 7, abs=1)
+    i = (1 + 0.108) ** (1 / 12) - 1  # 12% хүү, 10% татвар
+    assert ips.future_value(4e6, g["хэрэгтэй_сарын_хуримтлал"], 84, i) == pytest.approx(g["тооцсон_дүн"], rel=0.01)
+
+
+def test_goal_in_future_prices_uses_entered_amount():
+    g = goal(зорилтот_дүн=30e6, хугацаа_жил=7, эхний_дүн=4e6, сарын_нэмэлт=200e3, өнөөдрийн_үнээр=False)
+    assert g["тооцсон_дүн"] == 30e6 and g["хэрэгтэй_өгөөж"] == pytest.approx(8.8, abs=0.05)
+    assert g["код"] == "боломжтой"
+
+
+@pytest.mark.parametrize("profile,level", [("Өсөлтийн", "Өндөр"), ("Тэнцвэртэй", "Дунд"), ("Хамгаалалттай", "Бага")])
+def test_unknown_horizon_is_guarded(profile, level):
+    p = plan({"хугацаа_жил": None, "профайл": profile, "чадвар": level, "хүсэл": level}, эхний_дүн=10e6)
+    assert p["профайл"]["чадвар"] in ("Бага", "Дунд")
+    got = {a["ангилал"]: a["хувь"] for a in p["хуваарилалт"]}
+    assert not {ips.TOP, ips.INTL, ips.GOLD} & set(got) and sum(got.values()) == 100
+    assert "Хугацаа тодорхойгүй" in p["анхааруулга"][0]
+    for id_ in ("top20", "intl_etf", "gold_etf"):
+        assert item(p, id_)["төлөв"] == "Тохиромжгүй"
+
+
+@pytest.mark.parametrize("d,ability", [
+    ({"сарын_орлого": 2e6, "сарын_зарлага": 2e6}, "Бага"),
+    ({"сарын_орлого": 0, "сарын_зарлага": 1e6}, "Бага"),
+    ({"сарын_орлого": 1e6, "нийт_өр": 36e6}, "Өндөр"),       # яг 3 дахин: дүрэм үйлчлэхгүй
+    ({"сарын_орлого": 1e6, "нийт_өр": 37e6}, "Дунд"),
+    ({"сарын_орлого": 1e6, "нийт_өр": 72e6}, "Дунд"),
+    ({"сарын_орлого": 1e6, "нийт_өр": 73e6}, "Бага"),
+    ({"нас": 64}, "Өндөр"),
+    ({"нас": 65}, "Дунд"),
+    # Дутуу мэдээлэл, 0 орлого: алгасна
+    ({"сарын_орлого": 0, "нийт_өр": 50e6}, "Өндөр"),
+    ({"нийт_өр": 50e6}, "Өндөр"),
+    ({"сарын_зарлага": 5e6}, "Өндөр"),
+])
+def test_income_debt_age_rules(d, ability):
+    fp = plan(**d)["профайл"]
+    assert fp["чадвар"] == ability
+    assert bool(fp["шалтгаан"]) == (ability != "Өндөр")
+    assert all("таамаг дүрэм" in s for s in fp["шалтгаан"])
+
+
+def test_new_rules_never_raise():
+    p = plan({"профайл": "Хамгаалалттай", "чадвар": "Бага", "хүсэл": "Бага"}, нас=70, сарын_орлого=1e6, нийт_өр=40e6)
+    assert p["профайл"]["профайл"] == "Хамгаалалттай" and p["профайл"]["чадвар"] == "Бага"
