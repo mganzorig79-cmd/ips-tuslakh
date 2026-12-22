@@ -8,6 +8,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 import config
+import llm
 
 Түвшин = Literal["Бага", "Дунд", "Өндөр"]
 
@@ -72,14 +73,11 @@ def analyze(text: str, attempts: int | None = None) -> dict:
         retry_options=types.HttpRetryOptions(attempts=attempts) if attempts else None,
     )
     client = genai.Client(api_key=config.GEMINI_API_KEY, http_options=http)
-    resp = client.models.generate_content(
-        model=config.GEMINI_MODEL,
-        contents=PROMPT.format(rules=_rules(), text=clean),
-        config=types.GenerateContentConfig(
+    resp = llm.generate(
+        client, PROMPT.format(rules=_rules(), text=clean), fallback=attempts is None,
             temperature=0,
             response_mime_type="application/json",
             response_schema=IPSҮр,
-        ),
     )
     data = json.loads(resp.text)
     IPSҮр.model_validate(data)  # бүтэц зөв эсэхийг дахин шалгана
