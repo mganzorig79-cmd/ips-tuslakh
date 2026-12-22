@@ -29,7 +29,9 @@ SOURCES_CSV = DATA_DIR / "sources.csv"
 CHROMA_DIR = DATA_DIR / "chroma"
 
 # Gemini-ийн нэг хүсэлтийг хамгийн ихдээ хэдэн миллисекунд хүлээх вэ
-GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "90000"))
+GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "30000"))
+# Үндсэн загвар 503/504 өгвөл ашиглах загвар
+GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.7-flash")
 
 # Demo горим: true бол Gemini-г огт дуудахгүй, бэлэн/кэш/түлхүүр үгийн хариулт буцаана
 DEMO_MODE = os.getenv("DEMO_MODE", "false").strip().lower() in ("1", "true", "yes", "on")
