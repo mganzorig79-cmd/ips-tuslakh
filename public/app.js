@@ -3,15 +3,15 @@
 
 const $ = (id) => document.getElementById(id);
 
-// Ангиллын өнгө (өнгө ялгах бэрхшээлтэй хүнд шалгасан дараалал)
+// Ангиллын өнгө: хадгаламж хөх, бонд ногоон, хувьцаа улбар, алт шар. Нэр, хувь үргэлж хажууд нь бичигдэнэ
 const ASSET_COLORS = {
-  "Төгрөгийн хадгаламж": "#2459A0",
-  "Долларын хадгаламж": "#0F9D8A",
-  "Засгийн газрын бонд": "#D9742B",
-  "Компанийн бонд": "#7A5CC0",
-  "МХБ ТОП-20": "#C23B5E",
-  "Гадаад индексийн ETF": "#3E8FD0",
-  "Алт": "#B8860B",
+  "Төгрөгийн хадгаламж": "#1F4E79",
+  "Долларын хадгаламж": "#6FA3C8",
+  "Засгийн газрын бонд": "#0F766E",
+  "Компанийн бонд": "#6BB5A6",
+  "МХБ ТОП-20": "#C65D3B",
+  "Гадаад индексийн ETF": "#E59A6F",
+  "Алт": "#D9A441",
   "Нөөц": "#64748B",
 };
 const PROFILE_TEXT = {
@@ -95,7 +95,7 @@ async function init() {
   $("start-btn").addEventListener("click", () => {
     showStep(1);
     $("input-section").scrollIntoView({ behavior: "smooth" });
-    setTimeout(() => $("goal-text").focus({ preventScroll: true }), 400);
+    setTimeout(() => $("step-1").focus({ preventScroll: true }), 400);
   });
   $("example-btn").addEventListener("click", fillExample);
   $("reset-btn").addEventListener("click", resetForm);
@@ -105,20 +105,27 @@ async function init() {
   $("next-btn").addEventListener("click", nextStep);
   $("back-btn").addEventListener("click", () => goStep(step - 1));
   $("edit-btn").addEventListener("click", () => goStep(1));
-  for (const b of document.querySelectorAll("[data-starter]")) b.addEventListener("click", () => useStarter(b.dataset.starter));
+  for (const x of document.querySelectorAll('input[name="kind"]')) x.addEventListener("change", updateSentence);
+  $("f-goal").addEventListener("input", updateSentence);
+  $("f-years").addEventListener("input", updateSentence);
+  $("kind-clear").addEventListener("click", () => {
+    setChoice("kind", null);
+    updateSentence();
+    document.querySelector('input[name="kind"]').focus();
+  });
   $("ask-go").addEventListener("click", () => {
     if ($("ask-years").value) submitPlan();
     else $("ask-years").focus();
   });
   $("ask-skip").addEventListener("click", () => { $("ask-years").value = ""; submitPlan(true); });
   $("chat-form").addEventListener("submit", onAsk);
-  $("goal-text").addEventListener("input", () => { $("starter-note").hidden = true; updateCount(); clearPending(); });
+  $("goal-text").addEventListener("input", () => { textIsUsers = true; $("text-note").hidden = true; updateCount(); clearPending(); });
   $("doc-toggle").addEventListener("click", toggleDoc);
   $("if-years").addEventListener("input", () => changeWhatIf("хугацаа_жил", Number($("if-years").value)));
   $("if-monthly").addEventListener("input", () => changeWhatIf("сарын_нэмэлт", Number($("if-monthly").value)));
   $("if-reset").addEventListener("click", resetWhatIf);
   $("print-btn").addEventListener("click", () => window.print());
-  $("ips-form").addEventListener("input", updateForm);
+  $("ips-form").addEventListener("input", () => { $("form-error").hidden = true; updateForm(); });
   updateForm();
   showStep(1);
 
@@ -185,31 +192,40 @@ function onEnter(e) {
   else if (e.target.type === "number" && step < LAST_STEP) nextStep();
 }
 
-// Эхлэх өгүүлбэрийн нөхөөгүй «…». Хэрэглэгчийн өөрийн бичсэн олон цэгийг алдаа гэж үзэхгүй.
-const BLANK = /…(?=\s*(?:жил|төгрөг))/;
-const starters = () => [...document.querySelectorAll("[data-starter]")].map((b) => b.dataset.starter);
+// ---------- Карт, дүн, хугацаанаас өгүүлбэр үүсгэх ----------
+let autoText = "";        // бидний сүүлд оруулсан өгүүлбэр
+let textIsUsers = false;  // хэрэглэгч засмагц, эсвэл жишээ орсны дараа текстийг автоматаар өөрчлөхгүй
+const PURPOSE = { "Байр авах": "байр авахаар", "Сургалтын төлбөр": "сургалтын төлбөр төлөхөөр", "Тэтгэвэр": "тэтгэвэрт гарахаар" };
 
-function selectBlank() {
-  const t = $("goal-text"), at = t.value.search(BLANK);
-  t.focus();
-  if (at >= 0) t.setSelectionRange(at, at + 1);
+function buildSentence() {
+  const value = (id) => { const v = num(id); return v > 0 && $(id).checkValidity() ? v : null; };
+  const kind = picked("kind")[0], goal = value("f-goal"), y = value("f-years");
+  if (!kind && !goal && !y) return "";
+  // «123.46 сая» гэж дугуйлбал өөр тоо болох үед бүтнээр нь бичнэ
+  const short = goal && sayMoney(goal), exact = goal && Math.abs(goal / (goal >= 1e9 ? 1e9 : goal >= 1e6 ? 1e6 : 1e3) * 100 % 1) < 1e-9;
+  const sum = goal ? (goal >= 1e3 && exact ? short : fmtMoney(goal)) : null;
+  const time = y ? (y < 1 ? `${y * 12} сарын` : `${y} жилийн`) : null;
+  const text = kind === "Хөрөнгө өсгөх"
+    ? [time && `${time} хугацаанд`, sum ? `хөрөнгөө ${sum} болгож өсгөмөөр байна.` : "хөрөнгөө өсгөмөөр байна."]
+    : [time && `${time} ${kind ? "дараа" : "хугацаанд"}`, PURPOSE[kind], `${sum ?? "мөнгө"} хуримтлуулмаар байна.`];
+  const line = text.filter(Boolean).join(" ");
+  return line[0].toUpperCase() + line.slice(1);
 }
 
-function useStarter(sentence) {
-  const t = $("goal-text"), note = $("starter-note"), now = t.value.trim();
-  // Өөрчлөөгүй эхлэх өгүүлбэрийг л солино, хэрэглэгчийн бичсэнийг хэзээ ч үгүй
-  if (now && !starters().includes(now)) {
-    note.textContent = "Таны бичсэн текстийг хэвээр үлдээлээ. Бэлэн өгүүлбэр авах бол эхлээд текстээ арилгаарай.";
+function updateSentence() {
+  $("kind-clear").hidden = !picked("kind").length;
+  const t = $("goal-text"), note = $("text-note");
+  // Хөтөч сэргээсэн текст ч хэрэглэгчийнх: зөвхөн өөрсдийн оруулсан өгүүлбэрийг солино
+  if (textIsUsers || t.value !== autoText) {
+    note.textContent = "Таны текстийг өөрчлөөгүй. Дээрх сонголттой таарч байгаа эсэхийг шалгаарай.";
     note.hidden = false;
     return;
   }
-  t.value = sentence;
-  note.textContent = "«…» хэсгийг өөрийн тоогоор солино уу.";
-  note.hidden = false;
-  $("form-error").hidden = true;
+  autoText = buildSentence();
+  if (t.value === autoText) return;
+  t.value = autoText;
   updateCount();
   clearPending();
-  selectBlank();
 }
 
 // Хөтчийн өөрийн мессеж англиар гардаг тул өөрсдөө бичнэ
@@ -224,10 +240,9 @@ function why(i) {
 function findProblem(only = null) {
   if (only == null || only === 1) {
     const text = $("goal-text").value.trim();
-    const message = !text ? "Зорилго, нөхцөлөө бичнэ үү."
-      : text.length > MAX_CHARS ? `Текст хэт урт байна. ${MAX_CHARS} тэмдэгтээс хэтрэхгүй бичнэ үү.`
-      : BLANK.test(text) ? "Текстийн «…» хэсгийг тоогоор нөхнө үү. Мэдэхгүй бол тэр хэсгийг арилгаарай." : null;
-    if (message) return { step: 1, message, focus: selectBlank };
+    const message = !text ? "Дээрх картаас сонгох, эсвэл зорилгоо өөрийн үгээр бичнэ үү."
+      : text.length > MAX_CHARS ? `Текст хэт урт байна. ${MAX_CHARS} тэмдэгтээс хэтрэхгүй бичнэ үү.` : null;
+    if (message) return { step: 1, message, focus: () => $("goal-text").focus() };
   }
   for (const i of $("ips-form").querySelectorAll("input[type=number]")) {
     const box = i.closest(".step"), at = box ? Number(box.dataset.step) : null;
@@ -265,14 +280,19 @@ function setChoice(name, value) {
   for (const x of document.querySelectorAll(`input[name="${name}"]`)) x.checked = x.value === value;
 }
 
+const EXAMPLE_KIND = { tentsvertei: "Сургалтын төлбөр", osoltiin: "Тэтгэвэр", zorchiltei: "Сургалтын төлбөр" };
+
 function fillExample() {
   const typed = $("goal-text").value.trim();
-  const ours = !typed || starters().includes(typed) || examples.some((x) => x.текст.trim() === typed);
+  const ours = !typed || typed === autoText || examples.some((x) => x.текст.trim() === typed);
   if (!ours && !confirm("Таны бичсэн текст, тоог жишээгээр солих уу?")) return;
   const ex = examples[exampleIdx % examples.length];
   clearPending();
   exampleIdx += 1;
   $("goal-text").value = ex.текст;
+  textIsUsers = true;  // жишээний текстийг ч автоматаар өөрчлөхгүй
+  setChoice("kind", EXAMPLE_KIND[ex.id] ?? null);
+  $("kind-clear").hidden = !picked("kind").length;
   const t = ex.тоо || {};
   $("f-age").value = t.нас ?? "";
   $("f-income").value = t.сарын_орлого ?? "";
@@ -295,7 +315,7 @@ function fillExample() {
   setChoice("drop", t.уналтад);
   setChoice("exp", t.туршлага);
   setChoice("ban", null);
-  $("starter-note").hidden = true;
+  $("text-note").hidden = true;
   showStep(1);
   updateCount();
   updateForm();
@@ -304,7 +324,10 @@ function fillExample() {
 
 function resetForm() {
   $("ips-form").reset();
-  $("starter-note").hidden = true;
+  autoText = "";
+  textIsUsers = false;
+  $("kind-clear").hidden = true;
+  $("text-note").hidden = true;
   showStep(1);
   clearPending();
   updateCount();
@@ -314,7 +337,7 @@ function resetForm() {
   $("form-error").hidden = true;
   exampleIdx = 0;
   $("example-btn").textContent = "Жишээгээр бөглөх";
-  $("goal-text").focus();
+  $("step-1").focus({ preventScroll: true });
 }
 
 // ---------- IPS гаргах ----------
@@ -364,7 +387,11 @@ async function submitPlan(skipYears = false) {
     const plan = await postJSON("/ips-plan", { үр_дүн: an.үр_дүн, нэмэлт: details });
     renderResult(an, risk, plan, details);
     clearPending();
-    stop();  // явцын мөр алга болсны дараа гүйлгэнэ, эс бөгөөс хуудас үсэрч товч цэсний доор орно
+    if (!textIsUsers) updateSentence();  // хугацааг тусад нь асууж авсан бол өгүүлбэрт нэмнэ
+    // Явцын мөр, урт товчны бичиг алга болсны дараа гүйлгэнэ, эс бөгөөс хуудас үсэрч товч цэсний доор орно
+    stop();
+    setBusy(btn, false);
+    labelSubmit();
     $("result-section").hidden = false;
     $("result-section").scrollIntoView({ behavior: "smooth" });
   } catch (x) {
@@ -440,7 +467,7 @@ function renderResult(an, risk, plan, details) {
   $("sum-goal-why").textContent = g ? g.дүгнэлт : "Зорилтот дүн, хугацаагаа бөглөвөл гарна.";
   $("sum-step").textContent = plan.алхам[0];
 
-  renderGoal(g);
+  renderGoal(g, plan, details);
   renderWhatIf(an, details, plan);
   renderAlloc(plan);
   renderStress(plan);
@@ -450,7 +477,7 @@ function renderResult(an, risk, plan, details) {
 }
 
 // ---------- Зорилгын шалгалт ----------
-function renderGoal(g) {
+function renderGoal(g, plan, details) {
   $("goal-card").hidden = !g;
   if (!g) return;
   const pct = (v) => (v == null ? "1000%+" : `${v}%`);
@@ -459,12 +486,24 @@ function renderGoal(g) {
     el("div", { class: `goal-cell ${cls}` }, el("span", {}, label), el("strong", {}, value), small ? el("small", {}, small) : null);
   $("goal-line").replaceChildren(
     cell("Өөрийн хуримтлал", sayMoney(g.өөрийн_хуримтлал) || "0 ₮"),
-    cell(today ? "Зорилго, үнийн өсөлттэй" : "Зорилтот дүн", sayMoney(g.тооцсон_дүн), "", today ? `өнөөдрийн үнээр ${sayMoney(g.зорилтот_дүн)}` : null),
     cell("Хэрэгтэй өгөөж, жилд", pct(g.хэрэгтэй_өгөөж), `is-${g.код}`, today ? `үнийн өсөлтгүйгээр ${pct(g.инфляцгүй_өгөөж)}` : null));
+  renderGoalPath(g, plan, details);
   $("goal-verdict").textContent = g.дүгнэлт;
   $("goal-hint").textContent = (today ? `Үнэ жилд ${g.инфляцын_таамаг}% өснө гэж таамаглав. Сарын хуримтлалаа нэмэхгүй гэж тооцов. ` : "") + `Харьцуулсан лавлах: 12 сарын төгрөгийн хадгаламж, татварын дараа ойролцоогоор ${g.лавлах_хүү_татварын_дараа}%. `
     + (["эрсдэлтэй", "бодит_бус"].includes(g.код) ? `Энэ хүүгээр хүрэхэд сард ${fmtMoney(g.хэрэгтэй_сарын_хуримтлал)} хуримтлуулна. ` : "")
     + "Хэрэгтэй өгөөж нь амлалт биш, тооцоо.";
+}
+
+// Зорилгын зам: дүгнэлт гаргасан яг тэр зорилтот дүнг (g.тооцсон_дүн) харуулна. Замын хэлбэр нь зөвхөн дүрслэл.
+function renderGoalPath(g, plan, details) {
+  const say = (v) => (sayMoney(v) || "0 ₮").replaceAll(" ", "\u00a0");  // дүн, ₮ хоёр мөрөнд салахгүй
+  const now = say(plan.хөрөнгө_оруулах_дүн), goal = say(g.тооцсон_дүн), time = `${plan.хугацаа_жил} жил`;
+  const stop = (label, value, small) => el("div", {}, el("span", {}, label), el("strong", {}, value), small ? el("small", {}, small) : null);
+  $("goal-path-svg").setAttribute("aria-label", `Одоо ${now}, ${time}ийн дараа зорилго ${goal}`);
+  $("goal-path").replaceChildren(
+    stop("Одоо", now, "хөрөнгө оруулах дүн"),
+    stop("Хугацаа", time, details.сарын_нэмэлт ? `сард ${say(details.сарын_нэмэлт)} нэмнэ` : null),
+    stop("Зорилго", goal, g.өнөөдрийн_үнээр ? `үнийн өсөлттэй. Өнөөдрийн үнээр ${say(g.зорилтот_дүн)}` : null));
 }
 
 const GOAL_WORD = { "хүрнэ": "Хуримтлалаараа хүрнэ", "боломжтой": "Боломжтой", "эрсдэлтэй": "Эрсдэлтэй", "бодит_бус": "Бодит бус" };
@@ -571,7 +610,7 @@ function renderAlloc(plan) {
     sub.textContent = rows[i].ангилал;
   };
   rows.forEach((a, i) => {
-    const len = (a.хувь / 100) * C, gap = rows.length > 1 ? 2 : 0;
+    const len = (a.хувь / 100) * C, gap = rows.length > 1 ? 3 : 0;
     const c = svg("circle", { cx: 110, cy: 110, r: R, fill: "none", stroke: ASSET_COLORS[a.ангилал], "stroke-width": 30,
       "stroke-dasharray": `${len - gap} ${C - len + gap}`, "stroke-dashoffset": -at, transform: "rotate(-90 110 110)" });
     c.addEventListener("pointerenter", () => hover(i));

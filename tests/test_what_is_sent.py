@@ -63,8 +63,16 @@ def test_form_numbers_are_never_sent(sent):
 
 def test_page_says_what_is_sent():
     page = (config.PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
-    assert ("Таны бичсэн текстийг хувийн дугааруудыг нууж байгаад Google Gemini рүү илгээнэ. "
-            "Доорх тоон талбаруудыг Gemini рүү илгээхгүй") in page
+    assert "Таны бичсэн текстийг хувийн дугааруудыг нууж байгаад Google Gemini рүү илгээнэ." in page
+    # Зорилтот дүн, хугацаа одоо өгүүлбэрт ордог тул Gemini рүү явна: үүнийг нуухгүй хэлнэ
+    assert "Өгүүлбэрт орсон зорилтот дүн, хугацаа хамт явна. Бусад тоон талбарыг илгээхгүй." in page
+
+
+@pytest.mark.parametrize("amount", ["100 сая ₮", "12.5 сая ₮", "99,112,233 ₮", "1.5 тэрбум ₮", "123,456,789 ₮"])
+def test_generated_sentence_is_not_masked(sent, amount):
+    text = f"10 жилийн дараа байр авахаар {amount} хуримтлуулмаар байна."
+    client.post("/analyze", json={"text": text})
+    assert text in sent[0]
 
 
 def test_demo_people_have_home_price():

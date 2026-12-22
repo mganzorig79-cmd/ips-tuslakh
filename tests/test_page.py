@@ -38,7 +38,8 @@ def test_form_has_three_steps_with_the_right_fields():
     assert len(parts) == 4
     for part, ids in zip(parts[1:], (["goal-text", "f-goal", "f-years", "f-monthly"], ["f-age", "f-income", "f-assets", "f-baddebt"], ['name="drop"', 'name="exp"', 'name="ban"'])):
         assert all(i in part for i in ids)
-    assert parts[1].index('id="goal-text"') < parts[1].index('id="f-goal"')
+    order = [parts[1].index(x) for x in ('name="kind"', 'id="f-goal"', 'id="f-years"', 'id="f-initial"', 'id="goal-text"')]
+    assert order == sorted(order) and "Юунд зориулж хуримтлуулах вэ?" in parts[1]
     assert "<details" not in PAGE[PAGE.index('id="ips-form"'):PAGE.index("</form>")]
     assert "Бөглөсөн мэдээлэл" not in PAGE and 'id="step-bar"' in PAGE
 
@@ -52,9 +53,18 @@ def test_field_errors_are_in_mongolian():
     assert "validationMessage" not in JS
 
 
-def test_starters_and_edit_button_exist():
-    assert re.findall(r'data-starter="[^"]+">([^<]+)<', PAGE) == ["Байр авах", "Сургалтын төлбөр", "Тэтгэвэр", "Хөрөнгө өсгөх"]
+def test_goal_cards_are_optional_radios_with_icons():
+    cards = re.findall(r'<label class="goal-card">.*?</label>', PAGE, re.S)
+    assert [re.search(r'value="([^"]+)"', c).group(1) for c in cards] == ["Байр авах", "Сургалтын төлбөр", "Хөрөнгө өсгөх", "Тэтгэвэр"]
+    assert all('type="radio"' in c and "<svg" in c and "checked" not in c and "required" not in c for c in cards)
     assert 'id="edit-btn"' in PAGE[PAGE.index('id="result-section"'):]
+
+
+def test_main_fields_start_empty_and_no_blanks_are_inserted():
+    for i in ("f-goal", "f-years"):
+        tag = re.search(rf'<input id="{i}"[^>]*>', PAGE).group(0)
+        assert "placeholder=" in tag and "value=" not in tag
+    assert "data-starter" not in PAGE and "BLANK" not in JS
 
 
 def test_hero_example_is_labelled():
@@ -66,3 +76,41 @@ def test_no_browser_storage_or_url_for_user_values():
     for f in ("app.js", "results.js"):
         js = (config.PUBLIC_DIR / f).read_text(encoding="utf-8")
         assert not re.search(r"localStorage|sessionStorage|indexedDB|document\.cookie|pushState|replaceState|location\.(hash|search|href)\s*=|URLSearchParams", js)
+
+
+# ---------- Үе шат 3C ----------
+def test_donut_colours():
+    want = {"Төгрөгийн хадгаламж": "#1F4E79", "Долларын хадгаламж": "#6FA3C8", "Засгийн газрын бонд": "#0F766E",
+            "Компанийн бонд": "#6BB5A6", "МХБ ТОП-20": "#C65D3B", "Гадаад индексийн ETF": "#E59A6F", "Алт": "#D9A441"}
+    assert all(f'"{k}": "{v}"' in JS for k, v in want.items())
+
+
+def test_goal_path_uses_the_judged_target_and_has_no_axis():
+    fn = JS[JS.index("function renderGoalPath("):JS.index("// ---------- «Хэрэв … бол»")]
+    assert "g.тооцсон_дүн" in fn and "axis" not in fn
+    assert 'id="goal-path"' in PAGE and "өгөөжийн таамаг биш" in PAGE
+
+
+# ---------- Бараан маягт ----------
+def _contrast(a: str, b: str) -> float:
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, bl = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
+        return .2126 * r + .7152 * g + .0722 * bl
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+def test_dark_form_colours_are_readable():
+    v = dict(re.findall(r"--(form-[a-z]+): (#[0-9A-F]{6});", CSS))
+    assert v == {"form-bg": "#13283F", "form-field": "#1B3652", "form-line": "#7F98B2", "form-text": "#F1F5F9", "form-muted": "#B8C7D9",
+                 "form-hint": "#A9BACD", "form-active": "#5EEAD4", "form-error": "#FECACA", "form-sun": "#F6BE79", "form-ink": "#1B2A4A"}
+    for bg in (v["form-bg"], v["form-field"]):
+        assert all(_contrast(v[k], bg) >= 4.5 for k in ("form-text", "form-muted", "form-hint", "form-active", "form-error"))
+        assert _contrast(v["form-line"], bg) >= 3 and _contrast(v["form-sun"], bg) >= 3
+    assert _contrast(v["form-ink"], v["form-sun"]) >= 4.5
+
+
+def test_form_melts_into_the_page():
+    assert "backdrop-filter" not in CSS and 'class="card form-card"' not in PAGE
+    assert 'class="hills"' in PAGE[PAGE.index('id="input-section"'):PAGE.index('id="result-section"')]

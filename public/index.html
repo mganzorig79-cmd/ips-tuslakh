@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
-  <script src="app.js?v=10" defer></script>
+  <link rel="stylesheet" href="style.css?v=13">
+  <script src="app.js?v=13" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -39,7 +39,7 @@
     <!-- 2. Оруулах -->
     <section class="ground" id="input-section" aria-labelledby="input-title">
       <div class="wrap">
-      <div class="card form-card">
+      <div class="form-card">
         <div class="card-head">
           <h2 id="input-title">Таны зорилго, нөхцөл</h2>
           <button class="btn btn-outline btn-sm" id="example-btn" type="button">Жишээгээр бөглөх</button>
@@ -51,31 +51,38 @@
           </div>
 
           <section class="step" data-step="1" aria-labelledby="step-1">
-          <h3 id="step-1" tabindex="-1">Зорилго</h3>
-          <div class="starters" role="group" aria-label="Эхлэх өгүүлбэр сонгох">
-            <button class="btn btn-outline btn-sm" type="button" data-starter="… жилийн дараа байр авахаар … төгрөг хуримтлуулмаар байна.">Байр авах</button>
-            <button class="btn btn-outline btn-sm" type="button" data-starter="… жилийн дараа сургалтын төлбөрт … төгрөг хэрэгтэй.">Сургалтын төлбөр</button>
-            <button class="btn btn-outline btn-sm" type="button" data-starter="… жилийн дараа тэтгэвэрт гарна. Тэр үед … төгрөгтэй болмоор байна.">Тэтгэвэр</button>
-            <button class="btn btn-outline btn-sm" type="button" data-starter="… төгрөгөө … жилийн хугацаанд өсгөмөөр байна.">Хөрөнгө өсгөх</button>
+          <h3 id="step-1" tabindex="-1">Юунд зориулж хуримтлуулах вэ?</h3>
+          <div class="goal-cards" role="radiogroup" aria-labelledby="step-1">
+            <label class="goal-card"><input type="radio" name="kind" value="Байр авах">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 22 24 7l18 15M11 19v22h26V19"/><path class="accent" d="M20 41V29h8v12"/></svg><span>Байр авах</span></label>
+            <label class="goal-card"><input type="radio" name="kind" value="Сургалтын төлбөр">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 18 24 8l21 10-21 10z"/><path d="M12 23v11c6 6 18 6 24 0V23"/><path class="accent" d="M45 18v13"/></svg><span>Сургалтын төлбөр</span></label>
+            <label class="goal-card"><input type="radio" name="kind" value="Хөрөнгө өсгөх">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42V20M10 42h28"/><path class="accent" d="M24 24C24 14 31 9 41 9c0 10-7 15-17 15zM24 30c0-8-6-12-15-12 0 8 6 12 15 12z"/></svg><span>Хөрөнгө өсгөх</span></label>
+            <label class="goal-card"><input type="radio" name="kind" value="Тэтгэвэр">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 34h42M9 41h30"/><path class="accent" d="M13 34a11 11 0 0 1 22 0M24 10v6M8 17l4 4M40 17l-4 4"/></svg><span>Тэтгэвэр</span></label>
           </div>
-          <p class="hint" id="starter-note" role="status" hidden></p>
-          <label class="label" for="goal-text">Санхүүгийн зорилго, нөхцөлөө өөрийнхөөрөө бичээрэй</label>
-          <textarea id="goal-text" rows="5" required maxlength="2000" aria-describedby="goal-count"
-            placeholder="Жишээ нь: 3 жилийн дараа байр авна, сард 500 мянга хадгална. Мөнгөө алдахаас айдаг…"></textarea>
-          <div class="hint-row">
-            <p class="hint">Таны бичсэн текстийг хувийн дугааруудыг нууж байгаад Google Gemini рүү илгээнэ. Доорх тоон талбаруудыг Gemini рүү илгээхгүй. Нуух зүйл: утас, данс, регистр, имэйл, карт. Бид текстийг хадгалахгүй.</p>
-            <span class="hint counter" id="goal-count">0/2000</span>
+          <button class="btn btn-quiet" id="kind-clear" type="button" hidden>Сонголтоо арилгах</button>
+
+          <div class="grid grid-big">
+            <div class="field"><label for="f-goal">Зорилтот дүн (₮)</label><input id="f-goal" class="money" type="number" min="0" inputmode="numeric" placeholder="Жишээ: 100,000,000"><small class="say" aria-hidden="true"></small></div>
+            <div class="field"><label for="f-years">Хэдэн жилийн дараа?</label><input id="f-years" type="number" min="0.25" max="60" step="0.25" inputmode="decimal" placeholder="Жишээ: 10"><small class="say"></small></div>
+          </div>
+          <div class="grid grid-small">
+            <div class="field"><label for="f-initial">Хөрөнгө оруулах эхний дүн (₮)</label><input id="f-initial" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
+            <div class="field"><label for="f-monthly">Сарын нэмэлт хуримтлал (₮)</label><input id="f-monthly" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
+            <div class="field"><label for="f-currency">Зорилгын валют</label><select id="f-currency"><option value="Төгрөг">Төгрөг</option><option value="Ам.доллар">Ам.доллар</option></select><small class="say"></small></div>
+            <div class="field"><label for="f-today">Зорилтот дүн өнөөдрийн үнээр үү?</label><select id="f-today"><option value="Тийм">Тийм</option><option value="Үгүй">Үгүй, ирээдүйн үнээр</option></select><small class="say"></small></div>
           </div>
 
-          <h4>Зорилгын тоо <span class="muted">хэрэгтэй өгөөжийг тооцно, заавал биш</span></h4>
-            <div class="grid">
-              <div class="field"><label for="f-goal">Зорилтот дүн (₮)</label><input id="f-goal" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-              <div class="field"><label for="f-today">Зорилтот дүн өнөөдрийн үнээр үү?</label><select id="f-today"><option value="Тийм">Тийм</option><option value="Үгүй">Үгүй, ирээдүйн үнээр</option></select><small class="say"></small></div>
-              <div class="field"><label for="f-years">Хугацаа (жил)</label><input id="f-years" type="number" min="0.25" max="60" step="0.25" inputmode="decimal"><small class="say"></small></div>
-              <div class="field"><label for="f-currency">Зорилгын валют</label><select id="f-currency"><option value="Төгрөг">Төгрөг</option><option value="Ам.доллар">Ам.доллар</option></select><small class="say"></small></div>
-              <div class="field"><label for="f-initial">Хөрөнгө оруулах эхний дүн (₮)</label><input id="f-initial" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-              <div class="field"><label for="f-monthly">Сарын нэмэлт хуримтлал (₮)</label><input id="f-monthly" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-            </div>
+          <label class="label" for="goal-text">Өөрийн үгээр нэмж бичээрэй</label>
+          <p class="hint" id="goal-help">Орлого тогтвортой юу? Мөнгө түр буурвал яах вэ? Юунаас болгоомжилдог вэ?</p>
+          <textarea id="goal-text" rows="4" required maxlength="2000" aria-describedby="goal-help goal-count"></textarea>
+          <p class="hint" id="text-note" role="status" hidden></p>
+          <div class="hint-row">
+            <p class="hint">Таны бичсэн текстийг хувийн дугааруудыг нууж байгаад Google Gemini рүү илгээнэ. Өгүүлбэрт орсон зорилтот дүн, хугацаа хамт явна. Бусад тоон талбарыг илгээхгүй. Нуух зүйл: утас, данс, регистр, имэйл, карт. Бид текстийг хадгалахгүй.</p>
+            <span class="hint counter" id="goal-count">0/2000</span>
+          </div>
           </section>
 
           <section class="step" data-step="2" aria-labelledby="step-2" hidden>
@@ -144,6 +151,10 @@
         </form>
       </div>
       </div>
+      <svg class="hills" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+        <path class="hill-back" d="M0 52C180 14 330 20 520 44s330 26 520-6 290-20 400 10v42H0z"/>
+        <path class="hill-front" d="M0 70c170-26 360-30 560-8s380 18 560-6 240-10 320 4v45H0z"/>
+      </svg>
     </section>
 
     <!-- 3. Үр дүн -->
@@ -158,8 +169,8 @@
           <p id="profile-desc"></p>
         </div>
         <div class="sum">
-          <div class="level"><span>Зорилгод хүрэх үү?</span><strong id="sum-goal"></strong><small id="sum-goal-why"></small></div>
-          <div class="level"><span>Дараагийн алхам</span><p id="sum-step"></p></div>
+          <div class="sum-goal"><span>Зорилгод хүрэх үү?</span><strong id="sum-goal"></strong><small id="sum-goal-why"></small></div>
+          <div class="sum-step"><span>Дараагийн алхам</span><p id="sum-step"></p></div>
         </div>
       </div>
       <div id="warnings"></div>
@@ -175,6 +186,21 @@
 
       <div class="card" id="goal-card" hidden>
         <h2>Зорилгод хүрэх үү?</h2>
+        <div class="path">
+          <svg id="goal-path-svg" viewBox="0 0 900 150" preserveAspectRatio="xMidYMid slice" role="img">
+            <path fill="#1C4A52" d="M0 62C120 30 210 66 330 48S560 22 680 46s150 6 220-8v112H0z"/>
+            <path fill="#235A50" d="M0 92c150-22 260 12 420-4s300-26 480 2v60H0z"/>
+          </svg>
+          <svg class="path-line" viewBox="0 0 900 150" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 112C90 112 110 84 200 84S330 124 450 112 590 80 700 88s110 24 200 24"/>
+          </svg>
+          <i class="path-dot"></i>
+          <svg class="path-ger" viewBox="0 0 64 44" aria-hidden="true">
+            <ellipse cx="32" cy="41" rx="31" ry="3" fill="#13283F"/><path fill="#E8EDF2" d="M6 22h52v18H6z"/><path fill="#C9D2DC" d="M3 23C10 13 20 6 27 5h10c7 1 17 8 24 18z"/><path fill="#8FA0B3" d="M27 5c1-3 9-3 10 0z"/><path fill="#1F4E79" d="M6 28h52v1.5H6z"/><path fill="#C65D3B" d="M27 26h10v14H27z"/>
+          </svg>
+        </div>
+        <div class="path-stops" id="goal-path"></div>
+        <p class="hint">Зам нь зөвхөн дүрслэл, өгөөжийн таамаг биш.</p>
         <div class="goal-line" id="goal-line"></div>
         <p class="goal-verdict" id="goal-verdict"></p>
         <p class="hint" id="goal-hint"></p>
@@ -264,7 +290,8 @@
     </section>
   </main>
 
-  <footer class="footer">
+  <footer class="footer footer-hills">
+    <svg class="hills" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path class="hill-front" d="M0-15h1440v49c-150 26-330 30-520 12S560 20 380 42 120 64 0 50z"/></svg>
     <div class="wrap">Энэ нь сургалтын хэрэгсэл бөгөөд хөрөнгө оруулалтын зөвлөгөө биш. Загвар багц нь жишээ.</div>
   </footer>
 </body>
