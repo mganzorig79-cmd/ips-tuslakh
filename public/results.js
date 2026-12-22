@@ -155,7 +155,7 @@ function renderLLM(d) {
 
 function matrixTable(title, names, m) {
   return el("figure", { class: "matrix" },
-    el("figcaption", {}, el("strong", {}, title), el("span", { class: "muted" }, ` — эрсдэлтэй тал руу буруу: ${m.эрсдэлтэй_тал}/${m.n}, болгоомжтой тал руу буруу: ${m.болгоомжтой_тал}/${m.n}`)),
+    el("figcaption", {}, el("strong", {}, title), el("span", { class: "muted" }, ` — эрсдэлтэй тал руу буруу: ${m.эрсдэлтэй_тал}/${m.n} (${m.эрсдэлтэй_хувь}%), болгоомжтой тал руу буруу: ${m.болгоомжтой_тал}/${m.n}`)),
     el("div", { class: "tbl-wrap" }, el("table", { class: "tbl" },
       el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Зөв ↓ / Таасан →"), ...names.map((n) => el("th", { scope: "col" }, n)))),
       el("tbody", {}, ...m.тоо.map((row, i) => el("tr", {}, el("th", { scope: "row" }, names[i]),

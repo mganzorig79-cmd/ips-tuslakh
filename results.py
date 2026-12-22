@@ -40,8 +40,8 @@ def confusion(rows: list[dict], pred: str) -> dict | None:
     m = [[0] * 3 for _ in PROFILES]
     for r in rows:
         m[PROFILES.index(r["зөв_профайл"])][PROFILES.index(r[f"{pred}_профайл"])] += 1
-    return {"тоо": m, "n": len(rows),
-            "эрсдэлтэй_тал": sum(m[i][j] for i in range(3) for j in range(3) if j > i),
+    risky = sum(m[i][j] for i in range(3) for j in range(3) if j > i)
+    return {"тоо": m, "n": len(rows), "эрсдэлтэй_тал": risky, "эрсдэлтэй_хувь": round(risky / len(rows) * 100, 1),
             "болгоомжтой_тал": sum(m[i][j] for i in range(3) for j in range(3) if j < i)}
 
 

@@ -85,6 +85,7 @@ def test_confusion_matrix_from_real_file():
     assert llm["тоо"] == [[16, 0, 0], [1, 8, 0], [0, 0, 5]]       # мөр = зөв, багана = таасан
     assert (llm["n"], llm["эрсдэлтэй_тал"], llm["болгоомжтой_тал"]) == (30, 0, 1)
     assert (kw["n"], kw["эрсдэлтэй_тал"], kw["болгоомжтой_тал"]) == (30, 10, 3)
+    assert (llm["эрсдэлтэй_хувь"], kw["эрсдэлтэй_хувь"]) == (0.0, 33.3)
 
 
 def test_matrix_skips_unevaluated_rows():

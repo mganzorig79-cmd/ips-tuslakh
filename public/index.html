@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
-  <script src="app.js?v=7" defer></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="app.js?v=8" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -47,7 +47,7 @@
           <textarea id="goal-text" rows="5" required maxlength="2000" aria-describedby="goal-count"
             placeholder="Жишээ нь: 3 жилийн дараа байр авна, сард 500 мянга хадгална. Мөнгөө алдахаас айдаг…"></textarea>
           <div class="hint-row">
-            <p class="hint">Таны текст Google Gemini рүү илгээгдэнэ. Утас, данс, регистр, имэйл, картын дугаарыг бид эхлээд автоматаар нууна. Доорх тоон талбарууд Gemini рүү илгээгдэхгүй. Бид таны текстийг хадгалахгүй.</p>
+            <p class="hint">Таны бичсэн текстийг хувийн дугааруудыг нууж байгаад Google Gemini рүү илгээнэ. Доорх тоон талбаруудыг Gemini рүү илгээхгүй. Нуух зүйл: утас, данс, регистр, имэйл, карт. Бид текстийг хадгалахгүй.</p>
             <span class="hint counter" id="goal-count">0/2000</span>
           </div>
 
@@ -169,6 +169,13 @@
           <dl id="basis-list"></dl>
         </details>
         <p class="hint">Багцын хувь нь зөвхөн жишээ. Саарал зурвас нь тухайн ангиллын зөвшөөрөгдөх хүрээ, гарвал тэнцвэржүүлнэ.</p>
+      </div>
+
+      <div class="card" id="stress-card">
+        <h2>Зах зээл өөрчлөгдвөл багц яах вэ?</h2>
+        <p class="muted" id="stress-note"></p>
+        <div id="stress-list"></div>
+        <p class="hint" id="stress-amount"></p>
       </div>
 
       <div class="card" id="sec-card" hidden>

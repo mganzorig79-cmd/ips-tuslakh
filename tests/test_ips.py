@@ -211,3 +211,58 @@ def test_levels_are_explained_from_user_input(r, d, ability, will):
     assert all(t in fp["хүслийн_тайлбар"] for t in will), fp["хүслийн_тайлбар"]
     for t in (fp["чадварын_тайлбар"], fp["хүслийн_тайлбар"]):
         assert 1 <= t.count(". ") + 1 <= 2 and t.endswith(".")
+
+
+# ---------- Стресс хувилбар ----------
+def stress(mix, invest=4_000_000, horizon=7, currency="Төгрөг"):
+    full = {c: mix.get(c, 0) for c in ips.CLASSES}
+    return {s["id"]: s for s in ips.stress_tests(full, invest, horizon, currency)}
+
+
+def test_stress_scenarios_hand_calculated():
+    s = stress(ips.BASE["Тэнцвэртэй"])
+    assert list(s) == ["хувьцаа", "ханш", "хүү"]
+    assert (s["хувьцаа"]["хувь"], s["хувьцаа"]["дүн"]) == (-5.0, -200_000)      # (15 + 10) × 20%
+    assert (s["ханш"]["хувь"], s["ханш"]["дүн"]) == (4.4, 176_471)              # (10 + 10 + 5) × (1/0.85 − 1)
+    assert s["хүү"]["дүн"] == -114_000                                           # 25 × 3 жил × 3 + 10 × 2 жил × 3
+
+
+def test_weaker_tugrik_raises_dollar_assets_in_tugrik():
+    assert stress({ips.USD: 100})["ханш"]["хувь"] == 17.6 and stress({ips.MNT: 100})["ханш"]["хувь"] == 0
+    assert "зорилтот дүн" in stress({ips.USD: 100}, currency="Ам.доллар")["ханш"]["тайлбар"]
+    assert "зорилтот дүн" not in stress({ips.USD: 100})["ханш"]["тайлбар"]
+
+
+def test_rate_shock_uses_no_bond_longer_than_horizon():
+    assert stress({ips.GOV: 100}, horizon=1)["хүү"]["хувь"] == -3.0
+    assert stress({ips.GOV: 100}, horizon=None)["хүү"]["хувь"] == -9.0
+
+
+def test_stress_without_amount_has_no_tugrik_value():
+    assert all(s["дүн"] is None for s in stress({ips.TOP: 100}, invest=None).values())
+
+
+def test_stress_assumptions_are_complete_and_old_scenario_unchanged():
+    mk = ips.market()
+    for s in mk["стресс_хувилбар"]["хувилбарууд"]:
+        assert set(s["ангилал"]) == set(ips.CLASSES)
+        assert all(a["тайлбар"].endswith(".") for a in s["ангилал"].values())
+    p = plan(хугацаа_жил=7, эхний_дүн=4e6)
+    assert len(p["стресс"]) == 3 and p["стресс_тэмдэглэл"].startswith("Таамаг, прогноз биш")
+    mix = {a["ангилал"]: a["хувь"] for a in p["хуваарилалт"]}
+    assert p["хямралын_бууралт"] == round(sum(v * mk["хямралын_таамаг"][c] for c, v in mix.items()) / 100, 1)
+    assert mk["хямралын_таамаг"][ips.TOP] == 40 and mk["хямралын_таамаг"][ips.USD] == 5
+
+
+def test_reasons_cover_every_risk_and_admit_no_source():
+    text = " ".join(w for p in ips.BASE_WHY.values() for w in p.values()).lower()
+    for word in ("хугацаа", "амархан ав", "инфляц", "ханш", "хүү өсвөл", "төлөхгүй", "зах зээл"):
+        assert word in text, word
+    assert "Эх сурвалж байхгүй" in ips.BASE_NOTE
+
+
+def test_explanation_never_mentions_missing_input():
+    fp = plan()["профайл"]  # хугацаанаас өөр юу ч оруулаагүй
+    for w in ("нөөц", "орлого", "өр", "нас", "зарлага"):
+        assert w not in fp["чадварын_тайлбар"].split(". ", 1)[1].lower().replace("хугацаа", "").split()
+    assert "гэсэн" not in fp["хүслийн_тайлбар"]

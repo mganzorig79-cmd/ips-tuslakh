@@ -321,6 +321,7 @@ function renderResult(an, risk, plan) {
 
   renderGoal(plan.зорилгын_шалгалт);
   renderAlloc(plan);
+  renderStress(plan);
   renderSecurities(plan);
   renderDoc(r, plan, profile);
   renderML(risk);
@@ -401,6 +402,20 @@ function renderAlloc(plan) {
   $("basis-list").replaceChildren(...plan.хувийн_үндэслэл.map((b) => el("div", {},
     el("dt", {}, b.ангилал, el("strong", {}, b.суурь === b.хувь ? `${b.хувь}%` : `Суурь ${b.суурь}% → танд ${b.хувь}%`)),
     el("dd", {}, b.шалтгаан))));
+}
+
+// ---------- Стресс хувилбар ----------
+function renderStress(plan) {
+  const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
+  const pct = (v) => `${sign(v)}${Math.abs(v)}%`;
+  $("stress-note").textContent = plan.стресс_тэмдэглэл;
+  $("stress-list").replaceChildren(...plan.стресс.map((s) => el("details", { class: "stress" },
+    el("summary", {}, el("span", {}, s.нэр),
+      el("span", { class: "stress-num" }, el("strong", {}, pct(s.хувь)), s.дүн == null ? null : el("small", {}, sign(s.дүн) + fmtMoney(Math.abs(s.дүн))))),
+    el("p", { class: "hint" }, s.тайлбар),
+    el("dl", {}, ...s.ангилал.map((a) => el("div", {}, el("dt", {}, a.ангилал, el("strong", {}, pct(a.өөрчлөлт))), el("dd", {}, a.тайлбар)))))));
+  $("stress-amount").textContent = plan.хөрөнгө_оруулах_дүн ? `₮ дүнг ${fmtMoney(plan.хөрөнгө_оруулах_дүн)}-өөс тооцов. Мөр дээр дарвал ангилал бүрийн таамаг гарна.`
+    : "Хөрөнгө оруулах эхний дүнгээ бичвэл ₮-өөр мөн гарна. Мөр дээр дарвал ангилал бүрийн таамаг гарна.";
 }
 
 // ---------- Үнэт цаасны төрөл ----------

@@ -63,7 +63,8 @@ def test_form_numbers_are_never_sent(sent):
 
 def test_page_says_what_is_sent():
     page = (config.PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
-    assert "Google Gemini рүү илгээгдэнэ" in page and "тоон талбарууд Gemini рүү илгээгдэхгүй" in page
+    assert ("Таны бичсэн текстийг хувийн дугааруудыг нууж байгаад Google Gemini рүү илгээнэ. "
+            "Доорх тоон талбаруудыг Gemini рүү илгээхгүй") in page
 
 
 def test_demo_people_have_home_price():
