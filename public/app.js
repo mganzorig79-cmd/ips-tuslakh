@@ -70,8 +70,11 @@ async function postJSON(url, body, retry = true) {
   return data;
 }
 
+const bare = (s) => s.replace(/[\s,]/g, "");                        // «4,000,000» → «4000000»
+const comma = (s) => s.replace(/\B(?=(\d{3})+$)/g, ",");          // «4000000» → «4,000,000»
+const setMoney = (id, v) => { $(id).value = v == null ? "" : comma(String(v)); };
 const num = (id) => {
-  const v = $(id).value.trim();
+  const v = bare($(id).value);
   return v === "" ? null : Number(v);
 };
 const picked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((x) => x.value);
@@ -90,11 +93,58 @@ function setBusy(btn, busy, label) {
   else if (btn.dataset.label) btn.textContent = btn.dataset.label;
 }
 
+// ---------- Мөнгөн талбар: бичих зуур таслал тавина, серверт цэвэр тоо явна ----------
+let before = "";  // өөрчлөгдөхөөс өмнөх утга
+
+function onMoney(e) {
+  const i = e.target, at = i.selectionStart;
+  let left = bare(i.value.slice(0, at)), right = bare(i.value.slice(at));
+  if (/\D/.test(left + right)) return;  // үсэг, цэгийг чимээгүй хаявал өөр тоо болно. Хэвээр үлдээж, алдааг хэлнэ
+  // Зөвхөн таслал арилсан бол хажуугийнх нь цифрийг устгана, эс бөгөөс Backspace таслал дээр гацна
+  if (left + right === bare(before) && i.value.length < before.length) {
+    if (e.inputType === "deleteContentBackward") left = left.slice(0, -1);
+    if (e.inputType === "deleteContentForward") right = right.slice(1);
+  }
+  i.value = comma(left + right);
+  let caret = i.value.length;
+  for (let n = right.length; n > 0; ) if (i.value[--caret] !== ",") n -= 1;  // баруун талын цифрийн тоо хэвээр
+  i.setSelectionRange(caret, caret);
+}
+
+// «4,000,000.00 ₮» → 4000000. «1 234,56» шиг бутархайг бүхэл болгож томруулахгүй, алдаа гэж үлдээнэ
+function onMoneyPaste(e) {
+  const text = e.clipboardData?.getData("text");
+  if (!text) return;
+  e.preventDefault();
+  const clean = text.trim().replace(/\s*(₮|төг(рөг)?\.?|MNT)$/i, "").replace(/[.,]0{1,2}$/, "").replace(/,(?=\d{1,2}$)/, ".");
+  const i = e.target;
+  i.setRangeText(clean, i.selectionStart, i.selectionEnd, "end");
+  i.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// ---------- Хөдөлгөөн: үр дүн дэлгэцэнд орж ирэхэд donut, замыг нэг удаа зурна ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const scrollHow = () => (calm.matches ? "instant" : "smooth");
+const drawer = "IntersectionObserver" in window ? new IntersectionObserver((seen) => {
+  for (const { isIntersecting, target } of seen) {
+    if (!isIntersecting) continue;
+    drawer.unobserve(target);
+    target.classList.replace("undrawn", "draw");
+  }
+}, { threshold: 0.4 }) : null;
+
+function drawOnce(node) {
+  node.classList.remove("draw", "undrawn");
+  if (!drawer || calm.matches) return;
+  node.classList.add("undrawn");
+  drawer.observe(node);
+}
+
 // ---------- Эхлэх ----------
 async function init() {
   $("start-btn").addEventListener("click", () => {
     showStep(1);
-    $("input-section").scrollIntoView({ behavior: "smooth" });
+    $("input-section").scrollIntoView({ behavior: scrollHow() });
     setTimeout(() => $("step-1").focus({ preventScroll: true }), 400);
   });
   $("example-btn").addEventListener("click", fillExample);
@@ -105,6 +155,11 @@ async function init() {
   $("next-btn").addEventListener("click", nextStep);
   $("back-btn").addEventListener("click", () => goStep(step - 1));
   $("edit-btn").addEventListener("click", () => goStep(1));
+  for (const i of document.querySelectorAll("input.money")) {
+    i.addEventListener("beforeinput", () => { before = i.value; });
+    i.addEventListener("input", onMoney);
+    i.addEventListener("paste", onMoneyPaste);
+  }
   for (const x of document.querySelectorAll('input[name="kind"]')) x.addEventListener("change", updateSentence);
   $("f-goal").addEventListener("input", updateSentence);
   $("f-years").addEventListener("input", updateSentence);
@@ -189,7 +244,7 @@ function onEnter(e) {
   if (e.key !== "Enter" || e.isComposing || e.target.tagName !== "INPUT") return;
   e.preventDefault();
   if (e.target.id === "ask-years") $("ask-go").click();
-  else if (e.target.type === "number" && step < LAST_STEP) nextStep();
+  else if (e.target.matches("input[type=number], input.money") && step < LAST_STEP) nextStep();
 }
 
 // ---------- Карт, дүн, хугацаанаас өгүүлбэр үүсгэх ----------
@@ -230,6 +285,7 @@ function updateSentence() {
 
 // Хөтчийн өөрийн мессеж англиар гардаг тул өөрсдөө бичнэ
 function why(i) {
+  if (i.matches(".money")) return i.value.trim().startsWith("-") ? "0-аас багагүй байна." : "Зөвхөн бүхэл тоо бичнэ. Жишээ: 4,000,000";
   const v = i.validity, f = (x) => Number(x).toLocaleString("en-US");
   if (v.rangeUnderflow || v.rangeOverflow) return i.max ? `${f(i.min)}–${f(i.max)} хооронд байна.` : `${f(i.min)}-аас багагүй байна.`;
   if (v.stepMismatch) return i.step ? `${i.step}-ийн алхамтай тоо бичнэ.` : "Бүхэл тоо бичнэ.";
@@ -244,7 +300,7 @@ function findProblem(only = null) {
       : text.length > MAX_CHARS ? `Текст хэт урт байна. ${MAX_CHARS} тэмдэгтээс хэтрэхгүй бичнэ үү.` : null;
     if (message) return { step: 1, message, focus: () => $("goal-text").focus() };
   }
-  for (const i of $("ips-form").querySelectorAll("input[type=number]")) {
+  for (const i of $("ips-form").querySelectorAll("input[type=number], input.money")) {
     const box = i.closest(".step"), at = box ? Number(box.dataset.step) : null;
     if ((only != null && at !== only) || i.checkValidity()) continue;
     return { step: at, message: `«${i.labels[0].textContent}» талбарын утгыг шалгана уу. ${why(i)}`, focus: () => i.focus() };
@@ -270,7 +326,7 @@ function showProblem(p) {
 // Дүнг үгээр, бөглөсөн мэдээллийг тоогоор харуулна
 const DETAIL_IDS = ["f-goal", "f-years", "f-initial", "f-monthly", "f-age", "f-income", "f-expense", "f-savings", "f-job"];
 function updateForm() {
-  for (const i of document.querySelectorAll("input.money")) i.parentElement.querySelector(".say").textContent = sayMoney(Number(i.value));
+  for (const i of document.querySelectorAll("input.money")) i.parentElement.querySelector(".say").textContent = sayMoney(Number(bare(i.value)));
   const done = DETAIL_IDS.filter((id) => $(id).value !== "").length + (picked("drop").length ? 1 : 0) + (picked("exp").length ? 1 : 0);
   const total = DETAIL_IDS.length + 2;
   $("step-filled").textContent = done === total ? "Мэдээлэл бүрэн" : `Мэдээлэл ${done}/${total}`;
@@ -295,19 +351,19 @@ function fillExample() {
   $("kind-clear").hidden = !picked("kind").length;
   const t = ex.тоо || {};
   $("f-age").value = t.нас ?? "";
-  $("f-income").value = t.сарын_орлого ?? "";
-  $("f-debt").value = t.нийт_өр ?? "";
-  $("f-savings").value = t.хадгаламж ?? "";
-  $("f-assets").value = t.бусад_хөрөнгө ?? "";
+  setMoney("f-income", t.сарын_орлого);
+  setMoney("f-debt", t.нийт_өр);
+  setMoney("f-savings", t.хадгаламж);
+  setMoney("f-assets", t.бусад_хөрөнгө);
   $("f-kids").value = t.хүүхдийн_тоо ?? "";
   $("f-home").checked = !!t.байртай;
   $("f-married").checked = !!t.гэрлэсэн;
   if (t.боловсрол) $("f-edu").value = t.боловсрол;
-  $("f-goal").value = t.зорилтот_дүн ?? "";
+  setMoney("f-goal", t.зорилтот_дүн);
   $("f-years").value = t.хугацаа_жил ?? "";
-  $("f-initial").value = t.эхний_дүн ?? "";
-  $("f-monthly").value = t.сарын_нэмэлт ?? "";
-  $("f-expense").value = t.сарын_зарлага ?? "";
+  setMoney("f-initial", t.эхний_дүн);
+  setMoney("f-monthly", t.сарын_нэмэлт);
+  setMoney("f-expense", t.сарын_зарлага);
   $("f-job").value = t.ажлын_тогтвортой ?? "";
   $("f-currency").value = "Төгрөг";
   $("f-today").value = "Тийм";
@@ -393,7 +449,7 @@ async function submitPlan(skipYears = false) {
     setBusy(btn, false);
     labelSubmit();
     $("result-section").hidden = false;
-    $("result-section").scrollIntoView({ behavior: "smooth" });
+    $("result-section").scrollIntoView({ behavior: scrollHow() });
   } catch (x) {
     err.textContent = x.message || "Алдаа гарлаа. Дахин оролдоно уу.";
     err.hidden = false;
@@ -488,6 +544,7 @@ function renderGoal(g, plan, details) {
     cell("Өөрийн хуримтлал", sayMoney(g.өөрийн_хуримтлал) || "0 ₮"),
     cell("Хэрэгтэй өгөөж, жилд", pct(g.хэрэгтэй_өгөөж), `is-${g.код}`, today ? `үнийн өсөлтгүйгээр ${pct(g.инфляцгүй_өгөөж)}` : null));
   renderGoalPath(g, plan, details);
+  drawOnce(document.querySelector(".path"));
   $("goal-verdict").textContent = g.дүгнэлт;
   $("goal-hint").textContent = (today ? `Үнэ жилд ${g.инфляцын_таамаг}% өснө гэж таамаглав. Сарын хуримтлалаа нэмэхгүй гэж тооцов. ` : "") + `Харьцуулсан лавлах: 12 сарын төгрөгийн хадгаламж, татварын дараа ойролцоогоор ${g.лавлах_хүү_татварын_дараа}%. `
     + (["эрсдэлтэй", "бодит_бус"].includes(g.код) ? `Энэ хүүгээр хүрэхэд сард ${fmtMoney(g.хэрэгтэй_сарын_хуримтлал)} хуримтлуулна. ` : "")
@@ -599,11 +656,15 @@ function renderAlloc(plan) {
   const R = 84, C = 2 * Math.PI * R;
   const top = svg("text", { x: 110, y: 106, class: "donut-num" }), sub = svg("text", { x: 110, y: 130, class: "donut-sub" });
   const root = svg("svg", { viewBox: "0 0 220 220", role: "img", "aria-label": "Загвар багц: " + rows.map((a) => `${a.ангилал} ${a.хувь}%`).join(", ") });
+  // Маск нь зөвхөн анх нэг удаа тойрч нээгдэхэд хэрэгтэй (style.css: donut-draw)
+  const ring = svg("g", { mask: "url(#donut-mask)" });
+  root.append(svg("mask", { id: "donut-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 220, height: 220 },
+    svg("circle", { cx: 110, cy: 110, r: R, class: "donut-reveal", transform: "rotate(-90 110 110)" })), ring);
   const rest = () => { top.textContent = plan.хөрөнгө_оруулах_дүн ? sayMoney(plan.хөрөнгө_оруулах_дүн) : "100%"; sub.textContent = plan.хөрөнгө_оруулах_дүн ? "хөрөнгө оруулах" : "багц"; };
   let at = 0;
   const hover = (i) => {
     root.classList.toggle("has-hot", i != null);
-    [...root.querySelectorAll("circle")].forEach((c, k) => c.classList.toggle("hot", k === i));
+    [...ring.children].forEach((c, k) => c.classList.toggle("hot", k === i));
     [...$("alloc-legend").children].forEach((l, k) => l.classList.toggle("hot", k === i));
     if (i == null) return rest();
     top.textContent = `${rows[i].хувь}%`;
@@ -615,12 +676,13 @@ function renderAlloc(plan) {
       "stroke-dasharray": `${len - gap} ${C - len + gap}`, "stroke-dashoffset": -at, transform: "rotate(-90 110 110)" });
     c.addEventListener("pointerenter", () => hover(i));
     c.addEventListener("pointerleave", () => hover(null));
-    root.append(c);
+    ring.append(c);
     at += len;
   });
   root.append(top, sub);
   rest();
   $("alloc-chart").replaceChildren(root);
+  drawOnce($("alloc-chart"));
 
   const max = Math.max(...rows.map((a) => a.хүрээ[1]));
   $("alloc-legend").replaceChildren(...rows.map((a, i) => {

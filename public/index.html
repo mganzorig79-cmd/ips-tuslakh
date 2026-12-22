@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
-  <script src="app.js?v=13" defer></script>
+  <link rel="stylesheet" href="style.css?v=14">
+  <script src="app.js?v=14" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -65,12 +65,12 @@
           <button class="btn btn-quiet" id="kind-clear" type="button" hidden>Сонголтоо арилгах</button>
 
           <div class="grid grid-big">
-            <div class="field"><label for="f-goal">Зорилтот дүн (₮)</label><input id="f-goal" class="money" type="number" min="0" inputmode="numeric" placeholder="Жишээ: 100,000,000"><small class="say" aria-hidden="true"></small></div>
+            <div class="field"><label for="f-goal">Зорилтот дүн (₮)</label><input id="f-goal" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="Жишээ: 100,000,000"><small class="say" aria-hidden="true"></small></div>
             <div class="field"><label for="f-years">Хэдэн жилийн дараа?</label><input id="f-years" type="number" min="0.25" max="60" step="0.25" inputmode="decimal" placeholder="Жишээ: 10"><small class="say"></small></div>
           </div>
           <div class="grid grid-small">
-            <div class="field"><label for="f-initial">Хөрөнгө оруулах эхний дүн (₮)</label><input id="f-initial" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-            <div class="field"><label for="f-monthly">Сарын нэмэлт хуримтлал (₮)</label><input id="f-monthly" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
+            <div class="field"><label for="f-initial">Хөрөнгө оруулах эхний дүн (₮)</label><input id="f-initial" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"><small class="say" aria-hidden="true"></small></div>
+            <div class="field"><label for="f-monthly">Сарын нэмэлт хуримтлал (₮)</label><input id="f-monthly" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"><small class="say" aria-hidden="true"></small></div>
             <div class="field"><label for="f-currency">Зорилгын валют</label><select id="f-currency"><option value="Төгрөг">Төгрөг</option><option value="Ам.доллар">Ам.доллар</option></select><small class="say"></small></div>
             <div class="field"><label for="f-today">Зорилтот дүн өнөөдрийн үнээр үү?</label><select id="f-today"><option value="Тийм">Тийм</option><option value="Үгүй">Үгүй, ирээдүйн үнээр</option></select><small class="say"></small></div>
           </div>
@@ -90,11 +90,11 @@
           <p class="muted">Заавал биш. Нөөц сан, ML эрсдэлийн оноог тооцно.</p>
             <div class="grid">
               <div class="field"><label for="f-age">Нас</label><input id="f-age" type="number" min="18" max="100" inputmode="numeric"><small class="say"></small></div>
-              <div class="field"><label for="f-income">Сарын орлого (₮)</label><input id="f-income" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-              <div class="field"><label for="f-expense">Сарын зарлага (₮)</label><input id="f-expense" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-              <div class="field"><label for="f-savings">Нийт хадгаламж, бэлэн мөнгө (₮)</label><input id="f-savings" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-              <div class="field"><label for="f-debt">Нийт өр (₮)</label><input id="f-debt" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
-              <div class="field"><label for="f-assets">Байр, бусад хөрөнгийн үнэ (₮)</label><input id="f-assets" class="money" type="number" min="0" inputmode="numeric" placeholder="Заавал биш"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-income">Сарын орлого (₮)</label><input id="f-income" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-expense">Сарын зарлага (₮)</label><input id="f-expense" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-savings">Нийт хадгаламж, бэлэн мөнгө (₮)</label><input id="f-savings" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-debt">Нийт өр (₮)</label><input id="f-debt" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-assets">Байр, бусад хөрөнгийн үнэ (₮)</label><input id="f-assets" class="money" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" placeholder="Заавал биш"><small class="say" aria-hidden="true"></small></div>
               <div class="field"><label for="f-job">Орлогын тогтвортой байдал</label><select id="f-job"><option value="">Сонгоогүй</option><option value="Тогтвортой">Тогтвортой</option><option value="Тогтворгүй">Тогтворгүй</option></select><small class="say"></small></div>
               <div class="field"><label for="f-kids">Хүүхдийн тоо</label><input id="f-kids" type="number" min="0" max="20" inputmode="numeric"><small class="say"></small></div>
               <div class="field"><label for="f-edu">Боловсрол</label>
@@ -159,7 +159,7 @@
 
     <!-- 3. Үр дүн -->
     <section class="wrap section" id="result-section" aria-live="polite" hidden>
-      <div class="result-head"><button class="btn btn-sm btn-edit" id="edit-btn" type="button">← Мэдээллээ засах</button></div>
+      <div class="result-head"><button class="btn btn-outline btn-sm" id="edit-btn" type="button">← Мэдээллээ засах</button></div>
       <p class="demo-note" id="analyze-demo" hidden></p>
 
       <div class="verdict" id="profile-card">
@@ -175,7 +175,7 @@
       </div>
       <div id="warnings"></div>
 
-      <div class="card">
+      <div class="part">
         <h2>Яагаад ийм профайл вэ?</h2>
         <div class="levels">
           <div class="level"><span>Эрсдэл даах чадвар</span><strong id="lvl-ability"></strong><small id="why-ability"></small></div>
@@ -184,7 +184,7 @@
         <p class="hint">Профайл нь энэ хоёрын бага нь.</p>
       </div>
 
-      <div class="card" id="goal-card" hidden>
+      <div class="part" id="goal-card" hidden>
         <h2>Зорилгод хүрэх үү?</h2>
         <div class="path">
           <svg id="goal-path-svg" viewBox="0 0 900 150" preserveAspectRatio="xMidYMid slice" role="img">
@@ -206,7 +206,7 @@
         <p class="hint" id="goal-hint"></p>
       </div>
 
-      <div class="card" id="if-card">
+      <div class="part" id="if-card">
         <h2>Хэрэв хугацаа, хуримтлалаа өөрчилбөл…</h2>
         <div class="if-sliders">
           <div><label for="if-years">Хугацаа <output id="if-years-out" for="if-years"></output></label><input id="if-years" type="range" min="0.5" max="30" step="0.5"></div>
@@ -223,7 +223,7 @@
         <button class="btn btn-outline btn-sm" id="if-reset" type="button">Анхны тоо руу буцаах</button>
       </div>
 
-      <div class="card">
+      <div class="part">
         <h2>Мөнгөө хаана, хэдэн хувиар</h2>
         <div class="alloc">
           <div class="chart-box" id="alloc-chart"></div>
@@ -238,14 +238,14 @@
         <p class="hint">Багцын хувь нь зөвхөн жишээ. Саарал зурвас нь тухайн ангиллын зөвшөөрөгдөх хүрээ, гарвал тэнцвэржүүлнэ.</p>
       </div>
 
-      <div class="card" id="stress-card">
+      <div class="part" id="stress-card">
         <h2>Зах зээл өөрчлөгдвөл багц яах вэ?</h2>
         <p class="muted" id="stress-note"></p>
         <div id="stress-list"></div>
         <p class="hint" id="stress-amount"></p>
       </div>
 
-      <details class="card fold" id="sec-card">
+      <details class="part fold" id="sec-card">
         <summary><h2>Танд тохирох үнэт цаас, хэрэгсэл</h2><span class="muted" id="sec-count"></span></summary>
         <p class="muted">Тодорхой компани биш, хэрэгслийн төрлийг таны хугацаа, профайл, хөрвөх чадвараар шүүв. Мөр дээр дарвал дэлгэрэнгүй гарна.</p>
         <div id="sec-list"></div>
@@ -267,7 +267,7 @@
         <div class="sign"><span>Гарын үсэг</span><span>Огноо</span></div>
       </article>
 
-      <details class="card fold" id="ml-card">
+      <details class="part fold" id="ml-card">
         <summary><h2>Туршилтын үзүүлэлт</h2><span class="muted">ML оноо, профайлд нөлөөлөхгүй</span></summary>
         <p class="hint">ML загварын таасан эрсдэл даах чадвар. Нарийвчлал нь 0.638, хамгийн олон ангиллыг үргэлж таахад 0.632: бараг ижил. Профайл, хуваарилалтад ашиглаагүй.</p>
         <div id="ml-body"></div>
@@ -276,7 +276,7 @@
 
     <!-- 4. Чат -->
     <section class="wrap section" id="chat" aria-labelledby="chat-title">
-      <div class="card">
+      <div>
         <h2 id="chat-title">Асуулт асуух</h2>
         <p class="muted">Хариултыг зөвхөн Монголбанк, СЗХ, МХБ, хууль тогтоомж зэрэг эх сурвалжаас өгнө.</p>
         <div class="chat" id="chat-log" aria-live="polite"></div>

@@ -114,3 +114,68 @@ def test_dark_form_colours_are_readable():
 def test_form_melts_into_the_page():
     assert "backdrop-filter" not in CSS and 'class="card form-card"' not in PAGE
     assert 'class="hills"' in PAGE[PAGE.index('id="input-section"'):PAGE.index('id="result-section"')]
+
+
+# ---------- 3C: дизайны суурь ----------
+SCREEN = CSS[:CSS.index("@media print")]
+RESULTS_PAGE = (config.PUBLIC_DIR / "results.html").read_text(encoding="utf-8")
+
+
+def test_type_and_space_scale():
+    v = dict(re.findall(r"--((?:fs|sp)-\d): (\d+)px;", CSS))
+    assert v == {"fs-1": "14", "fs-2": "16", "fs-3": "20", "fs-4": "28", "fs-5": "48", "sp-1": "8", "sp-2": "16", "sp-3": "24", "sp-4": "40", "sp-5": "64"}
+
+
+def test_screen_sizes_use_the_scale():
+    # Үл хамаарах зүйл: нүүрний h1 (clamp), donut доторх SVG нэгж, профайлын нэр (утсанд багтаана)
+    sizes = [s.strip() for s in re.findall(r"font-size:([^;}]+)", SCREEN)]
+    odd = [s for s in sizes if not re.fullmatch(r"var\(--fs-\d\)", s)]
+    assert sorted(odd) == sorted(["clamp(38px, 6.2vw, 68px)", "11px", "22px", "min(var(--fs-5), 10vw)"])
+    gaps = re.findall(r"(?:^|[ {;])(?:margin|padding|gap)(?:-\w+)?:([^;}]+)", SCREEN)
+    assert not [g for g in gaps if any(int(n) > 4 for n in re.findall(r"(\d+)px", g))]
+
+
+def test_no_selector_is_defined_twice():
+    css = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    top, depth, start = [], 0, 0
+    for i, ch in enumerate(css):
+        if ch == "{":
+            if depth == 0:
+                top.append(css[start:i].strip())
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            start = i + 1 if depth == 0 else start
+    assert len(top) == len(set(top)), sorted({s for s in top if top.count(s) > 1})
+
+
+def test_boxes_only_on_form_document_and_warnings():
+    assert [c for c in re.findall(r'class="([^"]*)"', PAGE) if "card" in c.split()] == ["card doc"]
+
+
+def test_motion_is_short_and_can_be_turned_off():
+    assert all(float(s) <= .5 for s in re.findall(r"animation:[^;]*?(\d*\.?\d+)s", CSS)) and "@keyframes donut-draw" in CSS and "@keyframes path-draw" in CSS
+    calm = CSS[CSS.index("@media (prefers-reduced-motion: reduce)"):]
+    assert "animation: none !important" in calm and "transition: none !important" in calm
+    assert 'behavior: "smooth"' not in JS  # гүйлгэхдээ ч хэрэглэгчийн тохиргоог дагана
+
+
+def test_money_fields_are_text_with_commas():
+    money = re.findall(r'<input[^>]*class="money"[^>]*>', PAGE)
+    assert len(money) == 8
+    assert all('type="text"' in m and 'inputmode="numeric"' in m and 'pattern="[0-9,]*"' in m for m in money)
+
+
+def test_light_page_colours_are_readable():
+    v = dict(re.findall(r"--([a-z-]+): (#[0-9A-Fa-f]{6});", CSS[:CSS.index("}")]))
+    for bg in ("#FFFFFF", v["page-light"], v["bg"]):
+        assert all(_contrast(v[k], bg) >= 4.5 for k in ("navy", "teal", "text", "muted", "error", "ok", "caution"))
+    assert "#94A3B8" not in SCREEN
+
+
+def test_buttons_are_at_least_44px():
+    assert all(int(h) >= 44 for h in re.findall(r"\.btn[\w-]*[^{}]*\{[^}]*?(?<![-\w])height: (\d+)px", CSS))
+
+
+def test_pages_share_the_same_style_version():
+    assert re.search(r"style\.css\?v=(\d+)", PAGE).group(1) == re.search(r"style\.css\?v=(\d+)", RESULTS_PAGE).group(1)

@@ -25,7 +25,7 @@ const valueLabels = {
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
     ctx.save();
-    ctx.font = "600 13px Inter, 'Noto Sans', sans-serif";
+    ctx.font = "600 14px Inter, 'Noto Sans', sans-serif";
     ctx.fillStyle = TEXT;
     ctx.textAlign = "center";
     chart.getDatasetMeta(0).data.forEach((bar, i) => {
@@ -52,9 +52,9 @@ function barChart(canvas, title, labels, values) {
       maintainAspectRatio: false,
       layout: { padding: { top: 22 } },
       scales: {
-        y: { min: 0, max: 1, ticks: { stepSize: 0.2, color: "#64748B", callback: (v) => v.toFixed(1) },
+        y: { min: 0, max: 1, ticks: { stepSize: 0.2, color: "#56657A", font: { size: 14 }, callback: (v) => v.toFixed(1) },
              grid: { color: GRID }, border: { display: false } },
-        x: { ticks: { color: TEXT, font: { size: 12 }, maxRotation: 0, autoSkip: false }, grid: { display: false } },
+        x: { ticks: { color: TEXT, font: { size: 14 }, maxRotation: 0, autoSkip: false }, grid: { display: false } },
       },
       plugins: {
         legend: { display: false },
