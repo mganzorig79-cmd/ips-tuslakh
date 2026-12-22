@@ -308,6 +308,8 @@ function renderResult(an, risk, plan) {
   $("profile-desc").textContent = PROFILE_TEXT[profile];
   $("lvl-ability").textContent = r.чадвар;
   $("lvl-willing").textContent = r.хүсэл;
+  $("why-ability").textContent = plan.профайл.чадварын_тайлбар;
+  $("why-willing").textContent = plan.профайл.хүслийн_тайлбар;
 
   // Анхааруулгууд
   const list = [];
@@ -393,6 +395,12 @@ function renderAlloc(plan) {
     return li;
   }));
   $("alloc-why").replaceChildren(...plan.хуваарилалтын_шалтгаан.map((t) => el("li", {}, t)));
+
+  // Хувь бүрийн шалтгаан
+  $("basis-note").textContent = plan.үндэслэлийн_тэмдэглэл;
+  $("basis-list").replaceChildren(...plan.хувийн_үндэслэл.map((b) => el("div", {},
+    el("dt", {}, b.ангилал, el("strong", {}, b.суурь === b.хувь ? `${b.хувь}%` : `Суурь ${b.суурь}% → танд ${b.хувь}%`)),
+    el("dd", {}, b.шалтгаан))));
 }
 
 // ---------- Үнэт цаасны төрөл ----------

@@ -432,3 +432,17 @@ main {
 .ask-row input { flex: 1 1 140px; max-width: 220px; }
 .goal-cell small { display: block; color: var(--muted); font-size: 13px; }
 @media (max-width: 420px) { .ask-row input { max-width: none; flex-basis: 100%; } .ask-row .btn { flex: 1 1 auto; } }
+
+/* «Яагаад ийм хувь вэ?» ба андуурлын хүснэгт */
+.basis { margin-top: 12px; }
+.basis summary { cursor: pointer; color: var(--teal); font-weight: 600; padding: 8px 0; }
+.basis dl { margin: 8px 0 0; }
+.basis dl > div { padding: 10px 0; border-top: 1px solid var(--border); }
+.basis dt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-weight: 600; }
+.basis dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.matrix { margin: 16px 0 0; }
+.matrix .tbl td.zero { color: var(--muted); }
+.matrix .tbl td.hit { background: #E7F6EE; font-weight: 600; }
+.matrix .tbl td.risky { background: #FDE8E8; font-weight: 600; }
+.matrix .tbl td.safe { background: #FEF6DC; font-weight: 600; }
+@media (max-width: 420px) { .matrix .tbl th, .matrix .tbl td { padding: 8px 3px; font-size: 11px; } .matrix .tbl td { font-size: 14px; } }

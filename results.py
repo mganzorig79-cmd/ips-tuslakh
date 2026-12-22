@@ -28,6 +28,23 @@ def _clean(m):
             for k, v in m.items()}
 
 
+PROFILES = ["Хамгаалалттай", "Тэнцвэртэй", "Өсөлтийн"]  # болгоомжтойгоос эрсдэлтэй рүү
+
+
+def confusion(rows: list[dict], pred: str) -> dict | None:
+    """3x3 хүснэгт: мөр = зөв профайл, багана = таасан. Үнэлэгдээгүй мөрийг алгасна."""
+    if pred == "llm":
+        rows = [r for r in rows if r.get("llm_төлөв") in ("үнэлэгдсэн", "кэш")]
+    if not rows:
+        return None
+    m = [[0] * 3 for _ in PROFILES]
+    for r in rows:
+        m[PROFILES.index(r["зөв_профайл"])][PROFILES.index(r[f"{pred}_профайл"])] += 1
+    return {"тоо": m, "n": len(rows),
+            "эрсдэлтэй_тал": sum(m[i][j] for i in range(3) for j in range(3) if j > i),
+            "болгоомжтой_тал": sum(m[i][j] for i in range(3) for j in range(3) if j < i)}
+
+
 def ml() -> dict | None:
     p = config.DATA_DIR / "ml_results.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
@@ -59,6 +76,7 @@ def llm_eval() -> dict | None:
         "llm_ажилласан": has_llm,
         "llm_үнэлэгдсэн": done,
         "llm_үнэлэгдээгүй": (len(rows) - done) if has_llm else None,
+        "матриц": {"ангилал": PROFILES, "llm": confusion(rows, "llm") if has_llm else None, "baseline": confusion(rows, "baseline")},
         "хэсгүүд": [
             section("Бүгд", rows),
             section(f"P01–P{TEST_FROM - 1} (хөгжүүлэлт)", [r for r in rows if r["олонлог"] == "хөгжүүлэлт"]),

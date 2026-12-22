@@ -179,3 +179,35 @@ def test_demo_example_verdicts(id_, code):
     if code == "боломжтой":
         assert 0 < t["сарын_нэмэлт"] <= t["сарын_орлого"] - t["сарын_зарлага"]
         assert not any("Сарын хуримтлал чинь" in w for w in p["анхааруулга"])
+
+
+# ---------- Үе шат 3A ----------
+def test_every_base_weight_has_a_reason():
+    readme = (ips.config.BASE_DIR / "README.md").read_text(encoding="utf-8")
+    for prof, mix in ips.BASE.items():
+        assert set(ips.BASE_WHY[prof]) == set(mix), prof
+        for c, why in ips.BASE_WHY[prof].items():
+            assert why.endswith(".") and f"| {c} | {mix[c]}% | {why} |" in readme, (prof, c)
+    assert "Сургалтын таамаг" in ips.BASE_NOTE and "Сургалтын таамаг" in readme
+
+
+def test_allocation_basis_shows_base_and_final_weight():
+    b = {x["ангилал"]: x for x in plan({"хугацаа_жил": 25}, хугацаа_жил=4)["хувийн_үндэслэл"]}  # Тэнцвэртэй, 4 жил
+    assert (b[ips.TOP]["суурь"], b[ips.TOP]["хувь"]) == (15, 0) and b[ips.TOP]["шалтгаан"] == ips.BASE_WHY["Тэнцвэртэй"][ips.TOP]
+    assert (b[ips.GOV]["суурь"], b[ips.GOV]["хувь"]) == (25, 40)
+
+
+@pytest.mark.parametrize("r,d,ability,will", [
+    ({}, {}, ["«Өндөр» гэж уншсан", "Хугацаа 10 жил"], ["«Өндөр» гэж уншсан", "сонговол"]),
+    ({}, {"хугацаа_жил": 2}, ["«Өндөр» гэж уншсан", "Хугацаа 2 жил", "«Бага»"], []),
+    ({}, {"хадгаламж": 30e6, "сарын_зарлага": 5e6, "ажлын_тогтвортой": "Тогтвортой"}, ["нөөц мөнгө 6 сарын зарлага", "тогтвортой орлого"], []),
+    ({}, {"уналтад": "Бүгдийг зарна"}, [], ["«Өндөр» гэж уншсан", "бүгдийг зарна", "«Бага»"]),
+    ({"чадвар": "Бага", "хүсэл": "Бага", "профайл": "Хамгаалалттай"}, {"уналтад": "Нэмж авна", "ажлын_тогтвортой": "Тогтворгүй"},
+     ["«Бага» гэж уншсан", "тогтворгүй орлого", "нийцнэ"], ["«Бага» гэж уншсан", "өсгөхгүй"]),
+])
+def test_levels_are_explained_from_user_input(r, d, ability, will):
+    fp = plan(r, **d)["профайл"]
+    assert all(t in fp["чадварын_тайлбар"] for t in ability), fp["чадварын_тайлбар"]
+    assert all(t in fp["хүслийн_тайлбар"] for t in will), fp["хүслийн_тайлбар"]
+    for t in (fp["чадварын_тайлбар"], fp["хүслийн_тайлбар"]):
+        assert 1 <= t.count(". ") + 1 <= 2 and t.endswith(".")

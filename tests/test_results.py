@@ -76,3 +76,20 @@ def test_page_texts_are_honest():
     assert "Туршилтын үзүүлэлт" in page and "Бөглөсөн мэдээлэл" in page and "IPS-ийн нарийвчлал" not in page
     acc = {m["нэр"]: m["accuracy"] for m in results.ml()["загварууд"]}
     assert str(acc["Random Forest"]) in page and str(acc["Baseline"]) in page  # карт дээрх тоо файлтай ижил
+
+
+def test_confusion_matrix_from_real_file():
+    m = results.llm_eval()["матриц"]
+    assert m["ангилал"] == ["Хамгаалалттай", "Тэнцвэртэй", "Өсөлтийн"]
+    llm, kw = m["llm"], m["baseline"]
+    assert llm["тоо"] == [[16, 0, 0], [1, 8, 0], [0, 0, 5]]       # мөр = зөв, багана = таасан
+    assert (llm["n"], llm["эрсдэлтэй_тал"], llm["болгоомжтой_тал"]) == (30, 0, 1)
+    assert (kw["n"], kw["эрсдэлтэй_тал"], kw["болгоомжтой_тал"]) == (30, 10, 3)
+
+
+def test_matrix_skips_unevaluated_rows():
+    rows = [{"зөв_профайл": "Хамгаалалттай", "llm_профайл": "Өсөлтийн", "llm_төлөв": "кэш"},
+            {"зөв_профайл": "Хамгаалалттай", "llm_профайл": "", "llm_төлөв": "үнэлэгдээгүй"}]
+    m = results.confusion(rows, "llm")
+    assert m["n"] == 1 and m["эрсдэлтэй_тал"] == 1
+    assert results.confusion(rows[1:], "llm") is None

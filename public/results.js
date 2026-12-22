@@ -148,7 +148,30 @@ function renderLLM(d) {
       withLLM ? el("td", {}, s.llm ? `${s.llm.n} / ${s.llm.n_conf}` : "—") : null));
   }
   body.append(el("div", { class: "tbl-wrap" }, el("table", { class: "tbl" }, el("thead", {}, head), el("tbody", {}, ...rows))));
+  const matrix = renderMatrix(d.матриц);
+  if (matrix) body.append(matrix);
   body.append(el("p", { class: "hint" }, "Эцсийн шалгалтын олонлог (P21–P30)-ыг тааруулахад ашиглаагүй — бодит чадварыг хамгийн шударга харуулна. 10 профайл тул нэг профайл = 0.10."));
+}
+
+function matrixTable(title, names, m) {
+  return el("figure", { class: "matrix" },
+    el("figcaption", {}, el("strong", {}, title), el("span", { class: "muted" }, ` — эрсдэлтэй тал руу буруу: ${m.эрсдэлтэй_тал}/${m.n}, болгоомжтой тал руу буруу: ${m.болгоомжтой_тал}/${m.n}`)),
+    el("div", { class: "tbl-wrap" }, el("table", { class: "tbl" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Зөв ↓ / Таасан →"), ...names.map((n) => el("th", { scope: "col" }, n)))),
+      el("tbody", {}, ...m.тоо.map((row, i) => el("tr", {}, el("th", { scope: "row" }, names[i]),
+        ...row.map((v, j) => el("td", { class: !v ? "zero" : i === j ? "hit" : j > i ? "risky" : "safe" }, String(v)))))))));
+}
+
+function renderMatrix(m) {
+  if (!m || !m.baseline) return null;
+  const box = el("div", {}, el("h3", { class: "sub" }, "Аль тал руугаа андуурсан бэ?"),
+    el("p", { class: "muted" }, "Хүнийг жинхэнээс нь эрсдэлтэй профайлд оруулах нь хамгийн аюултай алдаа. Ногоон нь зөв, улаан нь эрсдэлтэй тал руу, шар нь болгоомжтой тал руу андуурсан тоо."));
+  if (m.llm) box.append(matrixTable("LLM", m.ангилал, m.llm));
+  box.append(matrixTable("Түлхүүр үг", m.ангилал, m.baseline));
+  const n = (m.llm || m.baseline).n;
+  box.append(el("div", { class: "callout" }, `Түүвэр бага: ердөө ${n} профайл.`
+    + (m.llm && m.llm.эрсдэлтэй_тал === 0 ? ` 0/${n} гэдэг нь ийм алдаа хэзээ ч гарахгүй гэсэн үг биш.` : "")));
+  return box;
 }
 
 function tile(value, label, warn = false) {
