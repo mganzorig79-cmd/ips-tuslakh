@@ -41,6 +41,22 @@ def test_out_of_range_flagged(change):
     assert d["шалтгаан"] and "ангилал" in d  # оноо саарал харагдахын тулд буцаана
 
 
+@pytest.mark.parametrize("extra", [{}, {"бусад_хөрөнгө": None}, {"бусад_хөрөнгө": 0}])
+def test_home_without_price_is_unreliable(extra):
+    d = client.post("/risk-score", json={**BASE, "байртай": True, **extra}).json()
+    assert d["out_of_range"] is True and "байрны үнээ оруулаагүй" in d["тайлбар"]
+
+
+def test_home_with_price_is_reliable():
+    body = {**BASE, "байртай": True, "бусад_хөрөнгө": 150_000_000, "цэвэр_хөрөнгө": 152_000_000}
+    d = client.post("/risk-score", json=body).json()
+    assert d["out_of_range"] is False and d["шинжүүд"]["nw_to_income"] == pytest.approx(152 / 24, abs=0.001)
+
+
+def test_no_home_needs_no_price():
+    assert client.post("/risk-score", json=BASE).json()["out_of_range"] is False
+
+
 # ---------- 4. Оролтын хязгаар ----------
 @pytest.mark.parametrize("url,field", [("/analyze", "text"), ("/ask", "question")])
 @pytest.mark.parametrize("value", ["", "   \n\t "])

@@ -1,4 +1,6 @@
 """/results: файл байхгүй бол тоо зохиохгүй (null), байвал run_eval-тэй ижил тоо."""
+import csv
+
 from fastapi.testclient import TestClient
 
 import config
@@ -38,3 +40,39 @@ def test_llm_and_rag_metrics_from_files(tmp_path, monkeypatch):
     assert rag["хайлт_зөв"] == {"зөв": 2, "нийт": 2, "хувь": 1.0}
     assert rag["иш_зөв"] == {"зөв": 1, "нийт": 2, "хувь": 0.5}
     assert rag["сөрөг_зөв"] == {"зөв": 1, "нийт": 1, "хувь": 1.0}
+
+
+# ---------- Demo Day, үе шат 2 ----------
+def test_conflict_precision_from_real_file():
+    """Байгаа eval/results.csv: LLM нийт 8/9, эцсийн шалгалт 2/3."""
+    parts = results.llm_eval()["хэсгүүд"]
+    everyone, final = parts[0]["llm"], parts[2]["llm"]
+    assert (everyone["зөв_зөрчил"], everyone["таасан_зөрчил"], everyone["precision"]) == (8, 9, 0.889)
+    assert (final["зөв_зөрчил"], final["таасан_зөрчил"], final["precision"]) == (2, 3, 0.667)
+
+
+def test_precision_is_null_when_nothing_flagged():
+    row = {"зөв_профайл": "Өсөлтийн", "baseline_профайл": "Өсөлтийн", "зөв_зөрчил": True, "baseline_зөрчил": False}
+    assert results._clean(results.metrics([row], "baseline"))["precision"] is None
+
+
+def _rows(name):
+    with open(config.BASE_DIR / "eval" / name, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_manual_sheet_matches_rag_results():
+    """Гараар дүгнэх хүснэгт бодит хариултуудтай ижил. «дүгнэлт»-ийг хүн бөглөнө, тест шалгахгүй."""
+    manual, real = _rows("rag_manual.csv"), _rows("rag_results.csv")
+    assert list(manual[0]) == ["асуулт", "хариулт", "эх_сурвалж", "дүгнэлт", "тайлбар"]
+    assert [(m["асуулт"], m["эх_сурвалж"]) for m in manual] == [(r["асуулт"], r["эх_сурвалж"]) for r in real]
+    assert all(m["хариулт"] and r["хариулт"].startswith(m["хариулт"]) for m, r in zip(manual, real))
+
+
+def test_page_texts_are_honest():
+    js = (config.PUBLIC_DIR / "results.js").read_text(encoding="utf-8")
+    assert "хариултын зөв байдал биш" in js and "Хариулт зөв файлаас" not in js
+    page = (config.PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
+    assert "Туршилтын үзүүлэлт" in page and "Бөглөсөн мэдээлэл" in page and "IPS-ийн нарийвчлал" not in page
+    acc = {m["нэр"]: m["accuracy"] for m in results.ml()["загварууд"]}
+    assert str(acc["Random Forest"]) in page and str(acc["Baseline"]) in page  # карт дээрх тоо файлтай ижил

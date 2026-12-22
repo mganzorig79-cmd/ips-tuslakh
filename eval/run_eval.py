@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from sklearn.metrics import accuracy_score, f1_score, recall_score
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -149,7 +149,9 @@ def metrics(rows, who):
         "accuracy": accuracy_score(yp, pp),
         "macro_f1": f1_score(yp, pp, labels=LABELS, average="macro", zero_division=0),
         "recall": recall_score(yc, pc, zero_division=0) if any(yc) else float("nan"),
+        "precision": precision_score(yc, pc, zero_division=0) if any(pc) else float("nan"),
         "n": len(rows), "n_conf": sum(yc),
+        "зөв_зөрчил": sum(a and b for a, b in zip(yc, pc)), "таасан_зөрчил": sum(pc),
     }
 
 

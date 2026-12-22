@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="app.js?v=5" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -52,7 +52,7 @@
           </div>
 
           <div class="meter" id="meter">
-            <div class="meter-text"><span>IPS-ийн нарийвчлал</span><strong id="meter-label"></strong></div>
+            <div class="meter-text"><span>Бөглөсөн мэдээлэл</span><strong id="meter-label"></strong></div>
             <div class="meter-bar"><span id="meter-fill"></span></div>
           </div>
 
@@ -76,6 +76,7 @@
               <div class="field"><label for="f-expense">Сарын зарлага (₮)</label><input id="f-expense" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
               <div class="field"><label for="f-savings">Нийт хадгаламж, бэлэн мөнгө (₮)</label><input id="f-savings" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
               <div class="field"><label for="f-debt">Нийт өр (₮)</label><input id="f-debt" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
+              <div class="field"><label for="f-assets">Байр, бусад хөрөнгийн үнэ (₮)</label><input id="f-assets" class="money" type="number" min="0" inputmode="numeric" placeholder="Заавал биш"><small class="say" aria-hidden="true"></small></div>
               <div class="field"><label for="f-job">Орлогын тогтвортой байдал</label><select id="f-job"><option value="">Сонгоогүй</option><option value="Тогтвортой">Тогтвортой</option><option value="Тогтворгүй">Тогтворгүй</option></select><small class="say"></small></div>
               <div class="field"><label for="f-kids">Хүүхдийн тоо</label><input id="f-kids" type="number" min="0" max="20" inputmode="numeric"><small class="say"></small></div>
               <div class="field"><label for="f-edu">Боловсрол</label>
@@ -92,7 +93,7 @@
               <label class="check"><input id="f-married" type="checkbox"> Гэрлэсэн</label>
               <label class="check"><input id="f-baddebt" type="checkbox"> Өндөр хүүтэй өртэй (карт, апп, ББСБ)</label>
             </div>
-            <p class="hint">Нас, сарын орлогыг бөглөвөл ML оноо гарна. Цэвэр хөрөнгийг «хадгаламж − өр» гэж тооцно.</p>
+            <p class="hint">Нас, сарын орлогыг бөглөвөл ML оноо гарна. Цэвэр хөрөнгө = хадгаламж + байр, бусад хөрөнгө − өр. Өөрийн байртай бол үнийг нь бичээрэй, эс бөгөөс оноо найдвартай биш.</p>
           </details>
 
           <details class="optional" id="opt-risk">
@@ -185,7 +186,8 @@
       </article>
 
       <div class="card" id="ml-card">
-        <h3>ML загварын эрсдэл даах чадварын оноо</h3>
+        <h3>Туршилтын үзүүлэлт</h3>
+        <p class="hint">ML загварын таасан эрсдэл даах чадвар. Нарийвчлал нь 0.638, хамгийн олон ангиллыг үргэлж таахад 0.632: бараг ижил. Профайл, хуваарилалтад ашиглаагүй.</p>
         <div id="ml-body"></div>
       </div>
     </section>

@@ -129,7 +129,7 @@ function updateCount() {
   c.classList.toggle("near", n > MAX_CHARS * 0.9);
 }
 
-// Дүнг үгээр, нарийвчлалыг хувиар харуулна
+// Дүнг үгээр, бөглөсөн мэдээллийг хувиар харуулна
 const DETAIL_IDS = ["f-goal", "f-years", "f-initial", "f-monthly", "f-age", "f-income", "f-expense", "f-savings", "f-job"];
 function updateForm() {
   for (const i of document.querySelectorAll("input.money")) i.parentElement.querySelector(".say").textContent = sayMoney(Number(i.value));
@@ -153,6 +153,7 @@ function fillExample() {
   $("f-income").value = t.сарын_орлого ?? "";
   $("f-debt").value = t.нийт_өр ?? "";
   $("f-savings").value = t.хадгаламж ?? "";
+  $("f-assets").value = t.бусад_хөрөнгө ?? "";
   $("f-kids").value = t.хүүхдийн_тоо ?? "";
   $("f-home").checked = !!t.байртай;
   $("f-married").checked = !!t.гэрлэсэн;
@@ -276,10 +277,10 @@ function buildDetails() {
 function buildRiskBody() {
   const age = num("f-age"), income = num("f-income");
   if (age == null || income == null) return null;  // нас, орлогогүй бол ML оноо гаргахгүй
-  const debt = num("f-debt") ?? 0, savings = num("f-savings") ?? 0;
+  const debt = num("f-debt") ?? 0, savings = num("f-savings") ?? 0, assets = num("f-assets");
   return {
     нас: age, сарын_орлого: income, нийт_өр: debt, нөөц_мөнгө: savings,
-    цэвэр_хөрөнгө: savings - debt,
+    цэвэр_хөрөнгө: savings + (assets ?? 0) - debt, бусад_хөрөнгө: assets,
     байртай: $("f-home").checked, хүүхдийн_тоо: num("f-kids") ?? 0,
     гэрлэсэн: $("f-married").checked, боловсрол: $("f-edu").value,
   };

@@ -85,6 +85,10 @@ function renderML(ml) {
   body.append(grid);
   body.append(el("p", { class: "hint" }, "Саарал = baseline (үргэлж хамгийн олон ангиллыг таах). Baseline-ийн accuracy өндөр боловч macro F1 маш бага."));
 
+  const base = ml.загварууд.find((m) => m.нэр === "Baseline"), rf = ml.загварууд.find((m) => m.нэр === "Random Forest");
+  if (base && rf) body.append(el("div", { class: "callout" },
+    `Апп-д ашигласан Random Forest-ийн accuracy ${rf.accuracy.toFixed(3)} нь baseline ${base.accuracy.toFixed(3)}-той бараг ижил. Тиймээс ML оноог зөвхөн туршилтын үзүүлэлт гэж харуулна.`));
+
   // Хүснэгтээр харах
   const tbl = el("table", { class: "tbl" },
     el("thead", {}, el("tr", {}, el("th", {}, "Загвар"), el("th", {}, "Accuracy"), el("th", {}, "Macro F1"))),
@@ -137,6 +141,8 @@ function renderLLM(d) {
         el("td", {}, s.baseline ? f2(s.baseline[key]) : "—"),
         withLLM ? el("td", {}, s.llm ? f2(s.llm[key]) : "—") : null));
     }
+    const prec = (m) => (m ? f2(m.precision) + (m.таасан_зөрчил ? ` (${m.зөв_зөрчил}/${m.таасан_зөрчил})` : "") : "—");
+    rows.push(el("tr", { class: hl.trim() }, el("td", {}, "Зөрчлийн precision"), el("td", {}, prec(s.baseline)), withLLM ? el("td", {}, prec(s.llm)) : null));
     rows.push(el("tr", { class: "n-row" + hl }, el("td", {}, "Тоо (N / зөрчил)"),
       el("td", {}, s.baseline ? `${s.baseline.n} / ${s.baseline.n_conf}` : "—"),
       withLLM ? el("td", {}, s.llm ? `${s.llm.n} / ${s.llm.n_conf}` : "—") : null));
@@ -158,9 +164,10 @@ function renderRAG(d) {
     + (d.хариулаагүй ? ` · хариулаагүй ${d.хариулаагүй} (оноонд тооцоогүй)` : "")));
   const t = (m, label) => tile(m ? pct(m.хувь) : "—", m ? `${label} (${m.зөв}/${m.нийт})` : `${label} — хэмжээгүй`);
   body.append(el("div", { class: "tiles" },
-    t(d.хайлт_зөв, "Хайлт зөв файлыг олсон"),
-    t(d.иш_зөв, "Хариулт зөв файлаас эш татсан"),
+    t(d.хайлт_зөв, "Хайлт хүлээсэн файлыг олсон"),
+    t(d.иш_зөв, "Хариулт хүлээсэн файлаас иш татсан"),
     t(d.сөрөг_зөв, "Сөрөг тест: «Мэдээлэл олдсонгүй» гэсэн")));
+  body.append(el("div", { class: "callout" }, "Эдгээр нь зөв файл ашигласан эсэхийг хэмжинэ, хариултын зөв байдал биш. Хариултын агуулгыг хүнээр шалгаагүй байна."));
 }
 
 // ---------- Эхлэх ----------

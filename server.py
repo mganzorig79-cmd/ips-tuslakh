@@ -110,7 +110,8 @@ class RiskRequest(BaseModel):
     сарын_орлого: float | None = Field(default=None, ge=0, description="₮, сард; байхгүй бол 0")
     нийт_өр: float = Field(ge=0)
     нөөц_мөнгө: float = Field(ge=0)
-    цэвэр_хөрөнгө: float  # сөрөг байж болно
+    цэвэр_хөрөнгө: float  # хадгаламж + байр, бусад хөрөнгө − өр; сөрөг байж болно
+    бусад_хөрөнгө: float | None = Field(default=None, ge=0, description="байр, бусад хөрөнгийн үнэ, ₮")
     байртай: bool
     хүүхдийн_тоо: int = Field(ge=0, le=20)
     гэрлэсэн: bool

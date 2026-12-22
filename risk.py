@@ -28,6 +28,7 @@ def _bundle() -> dict:
 
 
 OUT_OF_RANGE_MSG = "Оруулсан тоо загварын сурсан хүрээнээс гадуур тул ML оноо найдвартай биш"
+NO_HOME_PRICE_MSG = "Өөрийн байртай ч байрны үнээ оруулаагүй тул ML оноо найдвартай биш"
 
 
 def build_features(inp: dict, s: dict) -> tuple[dict, list[str]]:
@@ -83,4 +84,7 @@ def score(inp: dict) -> dict:
     }
     if reasons:  # оноог буцаана, гэхдээ найдваргүй гэж тэмдэглэнэ — UI саарал харуулна
         out |= {"тайлбар": OUT_OF_RANGE_MSG, "шалтгаан": reasons}
+    elif inp["байртай"] and not inp.get("бусад_хөрөнгө"):
+        # Байрны үнэгүй бол цэвэр хөрөнгө дутуу тооцогдоно: мөн адил саарал харуулна
+        out |= {"out_of_range": True, "тайлбар": NO_HOME_PRICE_MSG, "шалтгаан": ["байрны үнэ оруулаагүй"]}
     return out
