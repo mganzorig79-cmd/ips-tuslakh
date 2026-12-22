@@ -263,7 +263,7 @@ input[type="number"], input[type="text"], select { height: 44px; padding: 0 12px
 .btn-sun:focus-visible { outline-color: #fff; }
 
 /* Маягт зургийн газар дээр үргэлжилнэ */
-.ground { background: linear-gradient(var(--ground) 0 70%, var(--card) 70%); scroll-margin-top: 64px; }
+.ground { scroll-margin-top: 64px; }
 .form-card { position: relative; top: -120px; margin-bottom: -88px; border: 0; padding: clamp(20px, 3.4vw, 36px); box-shadow: 0 18px 50px rgba(8, 18, 38, .28); }
 .meter { margin-top: 20px; }
 .meter-text { display: flex; justify-content: space-between; font-size: 14px; }
@@ -393,3 +393,33 @@ input[type="number"], input[type="text"], select { height: 44px; padding: 0 12px
   .sign span { flex: 1; border-top: 1px solid #000; padding-top: 4px; font-size: 10pt; }
 }
 .hero-img { background-image: linear-gradient(rgba(14,27,54,.72), rgba(14,27,54,.72)), url("img/tal-nutag.webp"); }
+
+/* ---------- v3: нүүрний тал нутаг доош үргэлжилнэ (гол → хуудасны төгсгөлд нуур) ----------
+   tal-gol.svg босоогоор давтагдана, main-ийн ДООД ирмэгт уяатай тул гол нь tal-nuur.svg-тэй яг залгана. */
+:root { --scene: max(100%, 1600px); }
+body { background: var(--ground); }
+main {
+  background: url("img/tal-gol.svg") center bottom / var(--scene) auto repeat-y var(--ground);
+  padding-bottom: 48px; overflow-x: clip;
+}
+/* Зургийн доод ирмэгээс газрын өнгө рүү зөөлөн шилжинэ */
+.hero-home + .ground, .hero-img + .section { position: relative; }
+.hero-home + .ground::before, .hero-img + .section::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 100vw; height: 90px; transform: translateX(-50%);
+  background: linear-gradient(var(--ground), rgba(19, 40, 63, 0)); pointer-events: none;
+}
+.hero-home, .hero-img { position: relative; }
+.hero-home::after, .hero-img::after { content: ""; position: absolute; inset: auto 0 0; height: 110px; background: linear-gradient(rgba(19, 40, 63, 0), var(--ground)); pointer-events: none; }
+.hero-img + .section { margin-top: 0; padding-top: 32px; }
+.hero-img + .section > * { position: relative; }
+.card { border-color: transparent; box-shadow: 0 10px 30px rgba(6, 16, 32, .26); }
+.footer {
+  margin-top: 0; border-top: 0; color: #fff; min-height: 340px; padding: 0 0 28px; display: flex; align-items: flex-end;
+  background: linear-gradient(rgba(14, 27, 54, 0) 55%, rgba(14, 27, 54, .82)), url("img/tal-nuur.svg") center top / var(--scene) auto no-repeat #173A50;
+}
+.footer .wrap { width: 100%; }
+@media (max-width: 720px) {
+  :root { --scene: 1000px; }
+  .footer { min-height: 250px; }
+}
+@media print { body, main { background: none; padding: 0; } .card { box-shadow: none; } }
