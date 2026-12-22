@@ -73,7 +73,7 @@ def test_page_texts_are_honest():
     js = (config.PUBLIC_DIR / "results.js").read_text(encoding="utf-8")
     assert "хариултын зөв байдал биш" in js and "Хариулт зөв файлаас" not in js
     page = (config.PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
-    assert "Туршилтын үзүүлэлт" in page and "Бөглөсөн мэдээлэл" in page and "IPS-ийн нарийвчлал" not in page
+    assert "Туршилтын үзүүлэлт" in page and 'id="step-filled"' in page and "IPS-ийн нарийвчлал" not in page
     acc = {m["нэр"]: m["accuracy"] for m in results.ml()["загварууд"]}
     assert str(acc["Random Forest"]) in page and str(acc["Baseline"]) in page  # карт дээрх тоо файлтай ижил
 

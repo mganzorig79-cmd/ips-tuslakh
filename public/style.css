@@ -89,8 +89,6 @@ input[type="number"], input[type="text"], select { height: 44px; padding: 0 12px
 .hint-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .counter { flex: none; font-variant-numeric: tabular-nums; }
 .counter.near { color: var(--warn); font-weight: 600; }
-.optional { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; }
-.optional summary { cursor: pointer; font-weight: 600; color: var(--navy); }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
 .field label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 44px; }
@@ -265,13 +263,6 @@ input[type="number"], input[type="text"], select { height: 44px; padding: 0 12px
 /* Маягт зургийн газар дээр үргэлжилнэ */
 .ground { scroll-margin-top: 64px; }
 .form-card { position: relative; top: -120px; margin-bottom: -88px; border: 0; padding: clamp(20px, 3.4vw, 36px); box-shadow: 0 18px 50px rgba(8, 18, 38, .28); }
-.meter { margin-top: 20px; }
-.meter-text { display: flex; justify-content: space-between; font-size: 14px; }
-.meter-text span { color: var(--muted); }
-.meter-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 6px; }
-.meter-bar span { display: block; height: 100%; width: 0; background: var(--teal); transition: width .3s; }
-.optional summary { padding: 4px 0; font-size: 17px; }
-.optional summary .muted { font-weight: 400; font-size: 14px; margin-left: 6px; }
 .grid { align-items: end; }
 .field label { color: var(--text); }
 .say { display: block; min-height: 20px; color: var(--teal); font-size: 13px; }
@@ -373,7 +364,6 @@ input[type="number"], input[type="text"], select { height: 44px; padding: 0 12px
   .goal-cell { padding: 0; border: 0; }
   .doc .ips div, .sec-more div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .sec-more { margin-left: 26px; }
-  .optional summary .muted { display: block; margin: 0; }
 }
 @media (max-width: 420px) { .chat-form input { flex: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
@@ -478,3 +468,38 @@ main {
 @media screen { .doc-body.collapsed { display: none; } #doc-warnings { display: none; } }
 @media (max-width: 720px) { .if-sliders { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) { .topbar-right { gap: 10px; } .if-table th, .if-table td { padding: 8px 4px; } }
+
+/* ---------- 3 алхамт маягт ---------- */
+.steps { scroll-margin-top: 80px; margin-bottom: 20px; }
+.steps-text { display: flex; justify-content: space-between; font-size: 14px; }
+.steps-text strong { color: var(--navy); }
+.steps-text span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.step-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+.step-bar i { height: 6px; border-radius: 3px; background: var(--border); transition: background .3s; }
+.step-bar i.on { background: var(--teal); }
+.step h3 { font-size: 20px; }
+.step h3:focus { outline: none; }
+.step > p.muted { margin: 0; }
+.step h4 { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--border); color: var(--navy); font-size: 17px; font-weight: 600; }
+.step h4 .muted { font-weight: 400; font-size: 14px; margin-left: 6px; }
+.starters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.starters .btn { height: 44px; font-weight: 400; border-color: #B6C2D1; }
+#starter-note { margin: -8px 0 12px; }
+.btn-quiet { background: none; color: var(--muted); padding: 0 12px; }
+.btn-quiet:hover { color: var(--navy); text-decoration: underline; }
+.result-head { margin-bottom: 12px; }
+.btn-edit { background: #fff; color: var(--navy); }
+.btn-edit:hover { background: #E6EDF5; }
+.hero-ex { margin: 16px 0 0; max-width: 34em; color: #E6EDF5; font-size: 14px; }
+.hero-ex b { margin-right: 6px; padding: 1px 8px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; font-size: 12px; font-weight: 600; }
+.hero-ex strong { color: #fff; white-space: nowrap; }
+@media (max-width: 720px) {
+  .hero-home { padding-bottom: 236px; }
+  .step h4 .muted { display: block; margin: 0; }
+  .actions .btn:not(.btn-quiet) { flex: 1 1 auto; }
+}
+/* Маягтын хэсгийн сөрөг зай дараагийн хэсгийн дээд захыг халхалж, товч дарагдахгүй болгодог байсан */
+.ground ~ .section { position: relative; }
+.grid .error { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 720px) { .actions #back-btn { flex: 0 0 auto; width: auto; } .actions #back-btn:not([hidden]) + #next-btn[hidden] + #submit-btn, .actions #next-btn { width: auto; flex: 1 1 50%; } }
+.btn[hidden] { display: none; }

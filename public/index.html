@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9">
-  <script src="app.js?v=9" defer></script>
+  <link rel="stylesheet" href="style.css?v=10">
+  <script src="app.js?v=10" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -32,6 +32,7 @@
         <h1>Мөнгөө зорилготойгоо холбо</h1>
         <p class="lead">Зорилгоо өөрийнхөөрөө бичээрэй. Хөрөнгө оруулалтын бодлогын баримт бичиг (IPS), танд тохирох үнэт цаасны төрлийг шалтгаантай нь гаргаж өгнө.</p>
         <button class="btn btn-sun" id="start-btn" type="button">Эхлэх</button>
+        <p class="hero-ex"><b>Жишээ</b> «7 жилийн дараа хүүхдийн сургалтын төлбөр…» → <strong>Тэнцвэртэй профайл</strong></p>
       </div>
     </section>
 
@@ -44,6 +45,20 @@
           <button class="btn btn-outline btn-sm" id="example-btn" type="button">Жишээгээр бөглөх</button>
         </div>
         <form id="ips-form" novalidate>
+          <div class="steps">
+            <div class="steps-text"><strong id="step-label">Алхам 1/3</strong><span id="step-filled"></span></div>
+            <div class="step-bar" id="step-bar" role="progressbar" aria-label="Маягтын явц" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><i></i><i></i><i></i></div>
+          </div>
+
+          <section class="step" data-step="1" aria-labelledby="step-1">
+          <h3 id="step-1" tabindex="-1">Зорилго</h3>
+          <div class="starters" role="group" aria-label="Эхлэх өгүүлбэр сонгох">
+            <button class="btn btn-outline btn-sm" type="button" data-starter="… жилийн дараа байр авахаар … төгрөг хуримтлуулмаар байна.">Байр авах</button>
+            <button class="btn btn-outline btn-sm" type="button" data-starter="… жилийн дараа сургалтын төлбөрт … төгрөг хэрэгтэй.">Сургалтын төлбөр</button>
+            <button class="btn btn-outline btn-sm" type="button" data-starter="… жилийн дараа тэтгэвэрт гарна. Тэр үед … төгрөгтэй болмоор байна.">Тэтгэвэр</button>
+            <button class="btn btn-outline btn-sm" type="button" data-starter="… төгрөгөө … жилийн хугацаанд өсгөмөөр байна.">Хөрөнгө өсгөх</button>
+          </div>
+          <p class="hint" id="starter-note" role="status" hidden></p>
           <label class="label" for="goal-text">Санхүүгийн зорилго, нөхцөлөө өөрийнхөөрөө бичээрэй</label>
           <textarea id="goal-text" rows="5" required maxlength="2000" aria-describedby="goal-count"
             placeholder="Жишээ нь: 3 жилийн дараа байр авна, сард 500 мянга хадгална. Мөнгөө алдахаас айдаг…"></textarea>
@@ -52,13 +67,7 @@
             <span class="hint counter" id="goal-count">0/2000</span>
           </div>
 
-          <div class="meter" id="meter">
-            <div class="meter-text"><span>Бөглөсөн мэдээлэл</span><strong id="meter-label"></strong></div>
-            <div class="meter-bar"><span id="meter-fill"></span></div>
-          </div>
-
-          <details class="optional" id="opt-goal" open>
-            <summary>Зорилгын тоо <span class="muted">хэрэгтэй өгөөжийг тооцно</span></summary>
+          <h4>Зорилгын тоо <span class="muted">хэрэгтэй өгөөжийг тооцно, заавал биш</span></h4>
             <div class="grid">
               <div class="field"><label for="f-goal">Зорилтот дүн (₮)</label><input id="f-goal" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
               <div class="field"><label for="f-today">Зорилтот дүн өнөөдрийн үнээр үү?</label><select id="f-today"><option value="Тийм">Тийм</option><option value="Үгүй">Үгүй, ирээдүйн үнээр</option></select><small class="say"></small></div>
@@ -67,10 +76,11 @@
               <div class="field"><label for="f-initial">Хөрөнгө оруулах эхний дүн (₮)</label><input id="f-initial" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
               <div class="field"><label for="f-monthly">Сарын нэмэлт хуримтлал (₮)</label><input id="f-monthly" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
             </div>
-          </details>
+          </section>
 
-          <details class="optional" id="optional">
-            <summary>Санхүүгийн байдал <span class="muted">нөөц сан, ML эрсдэлийн оноог тооцно</span></summary>
+          <section class="step" data-step="2" aria-labelledby="step-2" hidden>
+          <h3 id="step-2" tabindex="-1">Санхүүгийн байдал</h3>
+          <p class="muted">Заавал биш. Нөөц сан, ML эрсдэлийн оноог тооцно.</p>
             <div class="grid">
               <div class="field"><label for="f-age">Нас</label><input id="f-age" type="number" min="18" max="100" inputmode="numeric"><small class="say"></small></div>
               <div class="field"><label for="f-income">Сарын орлого (₮)</label><input id="f-income" class="money" type="number" min="0" inputmode="numeric"><small class="say" aria-hidden="true"></small></div>
@@ -95,10 +105,11 @@
               <label class="check"><input id="f-baddebt" type="checkbox"> Өндөр хүүтэй өртэй (карт, апп, ББСБ)</label>
             </div>
             <p class="hint">Нас, сарын орлогыг бөглөвөл ML оноо гарна. Цэвэр хөрөнгө = хадгаламж + байр, бусад хөрөнгө − өр. Өөрийн байртай бол үнийг нь бичээрэй, эс бөгөөс оноо найдвартай биш.</p>
-          </details>
+          </section>
 
-          <details class="optional" id="opt-risk">
-            <summary>Эрсдэл ба хязгаарлалт <span class="muted">үнэт цаасны төрлийг нарийсгана</span></summary>
+          <section class="step" data-step="3" aria-labelledby="step-3" hidden>
+          <h3 id="step-3" tabindex="-1">Эрсдэл ба хязгаарлалт</h3>
+          <p class="muted">Заавал биш. Үнэт цаасны төрлийг нарийсгана.</p>
             <fieldset class="choices">
               <legend>Таны багц нэг сард 20% унавал яах вэ?</legend>
               <label class="choice"><input type="radio" name="drop" value="Бүгдийг зарна"><span>Бүгдийг зарна</span></label><label class="choice"><input type="radio" name="drop" value="Хэсгийг зарна"><span>Хэсгийг зарна</span></label><label class="choice"><input type="radio" name="drop" value="Хүлээнэ"><span>Хүлээнэ</span></label><label class="choice"><input type="radio" name="drop" value="Нэмж авна"><span>Нэмж авна</span></label>
@@ -111,11 +122,13 @@
               <legend>Оруулахгүй зүйл</legend>
               <label class="choice"><input type="checkbox" name="ban" value="Компанийн бонд"><span>Компанийн бонд</span></label><label class="choice"><input type="checkbox" name="ban" value="Гадаад хөрөнгө"><span>Гадаад хөрөнгө</span></label><label class="choice"><input type="checkbox" name="ban" value="Тамхи, архи"><span>Тамхи, архи</span></label><label class="choice"><input type="checkbox" name="ban" value="Уул уурхай"><span>Уул уурхай</span></label>
             </fieldset>
-          </details>
+          </section>
 
           <div class="actions">
-            <button class="btn btn-primary" id="submit-btn" type="submit">IPS гаргах</button>
-            <button class="btn btn-outline" id="reset-btn" type="button">Дахин эхлэх</button>
+            <button class="btn btn-outline" id="back-btn" type="button" hidden>Буцах</button>
+            <button class="btn btn-primary" id="next-btn" type="button">Үргэлжлүүлэх</button>
+            <button class="btn btn-outline" id="submit-btn" type="button">Шууд IPS гаргах</button>
+            <button class="btn btn-quiet" id="reset-btn" type="button">Дахин эхлэх</button>
           </div>
           <div class="ask-years" id="ask-box" role="group" aria-labelledby="ask-label" hidden>
             <label class="label" for="ask-years" id="ask-label">Энэ мөнгө хэдэн жилийн дараа хэрэгтэй вэ?</label>
@@ -135,6 +148,7 @@
 
     <!-- 3. Үр дүн -->
     <section class="wrap section" id="result-section" aria-live="polite" hidden>
+      <div class="result-head"><button class="btn btn-sm btn-edit" id="edit-btn" type="button">← Мэдээллээ засах</button></div>
       <p class="demo-note" id="analyze-demo" hidden></p>
 
       <div class="verdict" id="profile-card">

@@ -93,19 +93,26 @@ function setBusy(btn, busy, label) {
 // ---------- Эхлэх ----------
 async function init() {
   $("start-btn").addEventListener("click", () => {
+    showStep(1);
     $("input-section").scrollIntoView({ behavior: "smooth" });
     setTimeout(() => $("goal-text").focus({ preventScroll: true }), 400);
   });
   $("example-btn").addEventListener("click", fillExample);
   $("reset-btn").addEventListener("click", resetForm);
-  $("ips-form").addEventListener("submit", (e) => { e.preventDefault(); submitPlan(); });
+  $("ips-form").addEventListener("submit", (e) => e.preventDefault());
+  $("ips-form").addEventListener("keydown", onEnter);
+  $("submit-btn").addEventListener("click", () => submitPlan());
+  $("next-btn").addEventListener("click", nextStep);
+  $("back-btn").addEventListener("click", () => goStep(step - 1));
+  $("edit-btn").addEventListener("click", () => goStep(1));
+  for (const b of document.querySelectorAll("[data-starter]")) b.addEventListener("click", () => useStarter(b.dataset.starter));
   $("ask-go").addEventListener("click", () => {
     if ($("ask-years").value) submitPlan();
     else $("ask-years").focus();
   });
   $("ask-skip").addEventListener("click", () => { $("ask-years").value = ""; submitPlan(true); });
   $("chat-form").addEventListener("submit", onAsk);
-  $("goal-text").addEventListener("input", () => { updateCount(); clearPending(); });
+  $("goal-text").addEventListener("input", () => { $("starter-note").hidden = true; updateCount(); clearPending(); });
   $("doc-toggle").addEventListener("click", toggleDoc);
   $("if-years").addEventListener("input", () => changeWhatIf("хугацаа_жил", Number($("if-years").value)));
   $("if-monthly").addEventListener("input", () => changeWhatIf("сарын_нэмэлт", Number($("if-monthly").value)));
@@ -113,6 +120,7 @@ async function init() {
   $("print-btn").addEventListener("click", () => window.print());
   $("ips-form").addEventListener("input", updateForm);
   updateForm();
+  showStep(1);
 
   try {
     const [health, ex] = await Promise.all([
@@ -133,14 +141,124 @@ function updateCount() {
   c.classList.toggle("near", n > MAX_CHARS * 0.9);
 }
 
-// Дүнг үгээр, бөглөсөн мэдээллийг хувиар харуулна
+// ---------- 3 алхам ----------
+const LAST_STEP = 3;
+let step = 1;
+
+function showStep(n) {
+  step = n;
+  for (const s of document.querySelectorAll(".step")) s.hidden = Number(s.dataset.step) !== n;
+  $("step-label").textContent = `Алхам ${n}/${LAST_STEP}`;
+  $("step-bar").setAttribute("aria-valuenow", n);
+  [...$("step-bar").children].forEach((x, i) => x.classList.toggle("on", i < n));
+  $("back-btn").hidden = n === 1;
+  $("next-btn").hidden = n === LAST_STEP;
+  labelSubmit();
+  $("form-error").hidden = true;
+}
+
+function labelSubmit() {
+  const last = step === LAST_STEP, btn = $("submit-btn");
+  btn.classList.toggle("btn-primary", last);
+  btn.classList.toggle("btn-outline", !last);
+  if (!btn.disabled) btn.textContent = last ? "IPS гаргах" : "Шууд IPS гаргах";
+}
+
+// Алхам солиход focus гарчиг руу шилжинэ
+function goStep(n) {
+  showStep(n);
+  $(`step-${n}`).focus({ preventScroll: true });
+  document.querySelector(".steps").scrollIntoView({ block: "start" });
+}
+
+function nextStep() {
+  const bad = findProblem(step);
+  if (bad) showProblem(bad);
+  else goStep(step + 1);
+}
+
+// Enter маягтыг илгээхгүй: зөвхөн дараагийн алхам руу, эсвэл хугацааны асуултад хариулна
+function onEnter(e) {
+  if (e.key !== "Enter" || e.isComposing || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  if (e.target.id === "ask-years") $("ask-go").click();
+  else if (e.target.type === "number" && step < LAST_STEP) nextStep();
+}
+
+// Эхлэх өгүүлбэрийн нөхөөгүй «…». Хэрэглэгчийн өөрийн бичсэн олон цэгийг алдаа гэж үзэхгүй.
+const BLANK = /…(?=\s*(?:жил|төгрөг))/;
+const starters = () => [...document.querySelectorAll("[data-starter]")].map((b) => b.dataset.starter);
+
+function selectBlank() {
+  const t = $("goal-text"), at = t.value.search(BLANK);
+  t.focus();
+  if (at >= 0) t.setSelectionRange(at, at + 1);
+}
+
+function useStarter(sentence) {
+  const t = $("goal-text"), note = $("starter-note"), now = t.value.trim();
+  // Өөрчлөөгүй эхлэх өгүүлбэрийг л солино, хэрэглэгчийн бичсэнийг хэзээ ч үгүй
+  if (now && !starters().includes(now)) {
+    note.textContent = "Таны бичсэн текстийг хэвээр үлдээлээ. Бэлэн өгүүлбэр авах бол эхлээд текстээ арилгаарай.";
+    note.hidden = false;
+    return;
+  }
+  t.value = sentence;
+  note.textContent = "«…» хэсгийг өөрийн тоогоор солино уу.";
+  note.hidden = false;
+  $("form-error").hidden = true;
+  updateCount();
+  clearPending();
+  selectBlank();
+}
+
+// Хөтчийн өөрийн мессеж англиар гардаг тул өөрсдөө бичнэ
+function why(i) {
+  const v = i.validity, f = (x) => Number(x).toLocaleString("en-US");
+  if (v.rangeUnderflow || v.rangeOverflow) return i.max ? `${f(i.min)}–${f(i.max)} хооронд байна.` : `${f(i.min)}-аас багагүй байна.`;
+  if (v.stepMismatch) return i.step ? `${i.step}-ийн алхамтай тоо бичнэ.` : "Бүхэл тоо бичнэ.";
+  return "Зөвхөн тоо бичнэ.";
+}
+
+// Эхний алдааг олно. only: зөвхөн энэ алхмыг шалгах
+function findProblem(only = null) {
+  if (only == null || only === 1) {
+    const text = $("goal-text").value.trim();
+    const message = !text ? "Зорилго, нөхцөлөө бичнэ үү."
+      : text.length > MAX_CHARS ? `Текст хэт урт байна. ${MAX_CHARS} тэмдэгтээс хэтрэхгүй бичнэ үү.`
+      : BLANK.test(text) ? "Текстийн «…» хэсгийг тоогоор нөхнө үү. Мэдэхгүй бол тэр хэсгийг арилгаарай." : null;
+    if (message) return { step: 1, message, focus: selectBlank };
+  }
+  for (const i of $("ips-form").querySelectorAll("input[type=number]")) {
+    const box = i.closest(".step"), at = box ? Number(box.dataset.step) : null;
+    if ((only != null && at !== only) || i.checkValidity()) continue;
+    return { step: at, message: `«${i.labels[0].textContent}» талбарын утгыг шалгана уу. ${why(i)}`, focus: () => i.focus() };
+  }
+  return null;
+}
+
+// Алдааг талбарынх нь доор харуулна. Талбаргүй (серверийн) алдаа маягтын төгсгөлд гарна.
+function placeError(after) {
+  if (after) after.after($("form-error"));
+  else $("ips-form").append($("form-error"));
+}
+
+function showProblem(p) {
+  if (p.step && p.step !== step) showStep(p.step);
+  const err = $("form-error");
+  p.focus();
+  placeError(document.activeElement.closest(".field") ?? (p.step === 1 ? $("goal-text") : null));
+  err.textContent = p.message;
+  err.hidden = false;
+}
+
+// Дүнг үгээр, бөглөсөн мэдээллийг тоогоор харуулна
 const DETAIL_IDS = ["f-goal", "f-years", "f-initial", "f-monthly", "f-age", "f-income", "f-expense", "f-savings", "f-job"];
 function updateForm() {
   for (const i of document.querySelectorAll("input.money")) i.parentElement.querySelector(".say").textContent = sayMoney(Number(i.value));
   const done = DETAIL_IDS.filter((id) => $(id).value !== "").length + (picked("drop").length ? 1 : 0) + (picked("exp").length ? 1 : 0);
   const total = DETAIL_IDS.length + 2;
-  $("meter-fill").style.width = `${(done / total) * 100}%`;
-  $("meter-label").textContent = done === total ? "Бүрэн" : `${total}-аас ${done} бөглөсөн`;
+  $("step-filled").textContent = done === total ? "Мэдээлэл бүрэн" : `Мэдээлэл ${done}/${total}`;
 }
 
 function setChoice(name, value) {
@@ -148,6 +266,9 @@ function setChoice(name, value) {
 }
 
 function fillExample() {
+  const typed = $("goal-text").value.trim();
+  const ours = !typed || starters().includes(typed) || examples.some((x) => x.текст.trim() === typed);
+  if (!ours && !confirm("Таны бичсэн текст, тоог жишээгээр солих уу?")) return;
   const ex = examples[exampleIdx % examples.length];
   clearPending();
   exampleIdx += 1;
@@ -174,7 +295,8 @@ function fillExample() {
   setChoice("drop", t.уналтад);
   setChoice("exp", t.туршлага);
   setChoice("ban", null);
-  for (const id of ["opt-goal", "optional", "opt-risk"]) $(id).open = true;
+  $("starter-note").hidden = true;
+  showStep(1);
   updateCount();
   updateForm();
   $("example-btn").textContent = `Жишээгээр бөглөх (${(exampleIdx - 1) % examples.length + 1}/${examples.length})`;
@@ -182,6 +304,8 @@ function fillExample() {
 
 function resetForm() {
   $("ips-form").reset();
+  $("starter-note").hidden = true;
+  showStep(1);
   clearPending();
   updateCount();
   updateForm();
@@ -204,26 +328,15 @@ async function submitPlan(skipYears = false) {
   const text = $("goal-text").value.trim();
   const err = $("form-error");
   err.hidden = true;
-  if (!text || text.length > MAX_CHARS) {
-    err.textContent = !text ? "Зорилго, нөхцөлөө бичнэ үү."
-      : `Текст хэт урт байна. ${MAX_CHARS} тэмдэгтээс хэтрэхгүй бичнэ үү.`;
-    err.hidden = false;
-    $("goal-text").focus();
+  placeError(null);
+  const problem = findProblem();
+  if (problem) {
+    showProblem(problem);
     return;
   }
 
   // Хугацаагаа нэмж хариулсан бол өмнөх хариуг ашиглана, /analyze-ийг дахин дуудахгүй
   const known = pending?.text === text ? pending.an : null;
-  const bad = [...$("ips-form").querySelectorAll("input[type=number]")].find((i) => !i.checkValidity());
-  if (bad) {
-    const box = bad.closest("details");
-    if (box) box.open = true;
-    err.textContent = `«${bad.labels[0].textContent}» талбарын утгыг шалгана уу. ${bad.validationMessage}`;
-    err.hidden = false;
-    bad.focus();
-    return;
-  }
-
   if (known && $("ask-years").value) {
     $("f-years").value = $("ask-years").value;
     updateForm();
@@ -251,6 +364,7 @@ async function submitPlan(skipYears = false) {
     const plan = await postJSON("/ips-plan", { үр_дүн: an.үр_дүн, нэмэлт: details });
     renderResult(an, risk, plan, details);
     clearPending();
+    stop();  // явцын мөр алга болсны дараа гүйлгэнэ, эс бөгөөс хуудас үсэрч товч цэсний доор орно
     $("result-section").hidden = false;
     $("result-section").scrollIntoView({ behavior: "smooth" });
   } catch (x) {
@@ -259,6 +373,7 @@ async function submitPlan(skipYears = false) {
   } finally {
     stop();
     setBusy(btn, false);
+    labelSubmit();  // хүлээх зуур алхам солигдсон байж болно
   }
 }
 
