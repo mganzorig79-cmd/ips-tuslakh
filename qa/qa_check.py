@@ -1,4 +1,4 @@
-"""IPS туслах — QA шалгалт (хөтөч + API).
+"""STRATIVA — QA шалгалт (хөтөч + API).
 
 Ажиллуулах:
     .venv/bin/pip install -r requirements-dev.txt        # playwright

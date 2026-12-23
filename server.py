@@ -21,7 +21,7 @@ import timeouts
 
 log = logging.getLogger("uvicorn.error")
 
-app = FastAPI(title="IPS Туслах")
+app = FastAPI(title="STRATIVA")
 
 
 @app.get("/api/health")

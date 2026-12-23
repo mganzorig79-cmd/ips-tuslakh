@@ -1,4 +1,4 @@
-/* IPS туслах. Дараалал: хувьсагч, суурь, толгой, нүүр, товч ба талбар, бараан маягт, үр дүн, баримт, чат,
+/* STRATIVA. Дараалал: хувьсагч, суурь, толгой, нүүр, товч ба талбар, бараан маягт, үр дүн, баримт, чат,
    «Загварын үр дүн», footer, хөдөлгөөн, утас, PDF. Нэг загвар нэг л газар бичигдэнэ. */
 :root {
   --navy: #1B2A4A;
@@ -74,9 +74,8 @@ h3 { font-size: var(--fs-3); }
 .topbar { position: sticky; top: 0; z-index: 10; background: #0E1B36; }
 .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: var(--bar-h); }
 .topbar-right { display: flex; align-items: center; gap: var(--sp-2); }
-.logo { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 44px; text-decoration: none; }
-.logo-mark { background: #fff; color: var(--navy); font-weight: 700; border-radius: 10px; padding: 4px var(--sp-1); }
-.logo-word { color: #fff; font-weight: 600; }
+.logo { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.logo-word { color: #fff; font-weight: 700; letter-spacing: .08em; }
 .nav-link { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 600; font-size: var(--fs-1); text-decoration: none; white-space: nowrap; }
 .nav-link:hover { text-decoration: underline; }
 .nav-link .short { display: none; }

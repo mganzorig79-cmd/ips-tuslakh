@@ -1,4 +1,4 @@
-// IPS туслах — үндсэн хуудасны логик (энгийн JS, framework-гүй)
+// STRATIVA — үндсэн хуудасны логик (энгийн JS, framework-гүй)
 "use strict";
 
 const $ = (id) => document.getElementById(id);

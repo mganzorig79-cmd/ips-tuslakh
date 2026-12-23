@@ -179,3 +179,19 @@ def test_buttons_are_at_least_44px():
 
 def test_pages_share_the_same_style_version():
     assert re.search(r"style\.css\?v=(\d+)", PAGE).group(1) == re.search(r"style\.css\?v=(\d+)", RESULTS_PAGE).group(1)
+
+
+# ---------- Брэнд ----------
+def test_brand_name_and_tagline():
+    server = (config.PUBLIC_DIR.parent / "server.py").read_text(encoding="utf-8")
+    readme = (config.PUBLIC_DIR.parent / "README.md").read_text(encoding="utf-8")
+    assert '<h1 lang="en">Build Your Financial Future.</h1>' in PAGE and "<title>STRATIVA</title>" in PAGE
+    assert "STRATIVA-гийн гурван хэсэг" in RESULTS_PAGE and "<title>Загварын үр дүн — STRATIVA</title>" in RESULTS_PAGE
+    for page in (PAGE, RESULTS_PAGE):
+        assert 'aria-label="STRATIVA — нүүр"><span class="logo-word">STRATIVA</span></a>' in re.sub(r">\s+<", "><", page)
+        assert "%3ES%3C/text%3E" in page  # favicon
+    assert 'FastAPI(title="STRATIVA")' in server and readme.startswith("# STRATIVA\n\n> Build Your Financial Future.")
+    for text in (PAGE, RESULTS_PAGE, JS, CSS, server, readme):
+        assert not re.search(r"IPS туслах|Мөнгөө зорилготойгоо холбо", text, re.I)
+    assert re.search(r"\.logo-word \{[^}]*font-weight: 700; letter-spacing: \.08em", CSS)
+    assert "IPS гаргах" in PAGE  # баримтын нэр хэвээр
