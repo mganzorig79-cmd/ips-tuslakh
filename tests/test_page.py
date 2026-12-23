@@ -41,7 +41,7 @@ def test_form_has_three_steps_with_the_right_fields():
     order = [parts[1].index(x) for x in ('name="kind"', 'id="f-goal"', 'id="f-years"', 'id="f-initial"', 'id="goal-text"')]
     assert order == sorted(order) and "Юунд зориулж хуримтлуулах вэ?" in parts[1]
     assert "<details" not in PAGE[PAGE.index('id="ips-form"'):PAGE.index("</form>")]
-    assert "Бөглөсөн мэдээлэл" not in PAGE and 'id="step-bar"' in PAGE
+    assert "Бөглөсөн мэдээлэл" not in PAGE and 'class="stepper"' in PAGE
 
 
 def test_enter_cannot_submit_the_form():
@@ -195,3 +195,31 @@ def test_brand_name_and_tagline():
         assert not re.search(r"IPS туслах|Мөнгөө зорилготойгоо холбо", text, re.I)
     assert re.search(r"\.logo-word \{[^}]*font-weight: 700; letter-spacing: \.08em", CSS)
     assert "IPS гаргах" in PAGE  # баримтын нэр хэвээр
+
+
+# ---------- Нэртэй алхам, шилжилт ----------
+def test_stepper_names_and_marks_the_current_step():
+    stepper = re.search(r'<ol class="stepper".*?</ol>', PAGE, re.S).group(0)
+    assert re.findall(r"<b>(\d)</b><span>([^<]+)</span>", stepper) == [("1", "Зорилго"), ("2", "Санхүү"), ("3", "Эрсдэл")]
+    assert stepper.count('aria-current="step"') == 1 and stepper.count("disabled") == 2 and stepper.count('type="button"') == 3
+    assert "Мэдээлэл бүрэн" not in JS and "step-filled" not in PAGE + JS
+
+
+def test_step_buttons_say_where_they_lead():
+    assert 'id="next-btn" type="button">Үргэлжлүүлэх: Санхүү →</button>' in PAGE and "Үргэлжлүүлэх: Эрсдэл →" in JS
+    actions = PAGE[PAGE.index('class="actions"'):PAGE.index('id="ask-box"')]
+    order = [actions.index(f'id="{i}"') for i in ("back-btn", "next-btn", "submit-btn", "reset-btn")]
+    assert order == sorted(order) and 'class="btn btn-link" id="submit-btn"' in actions
+
+
+def test_step_motion_follows_the_brief():
+    fn = JS[JS.index("function goStep("):JS.index("function nextStep(")]
+    assert "duration: 120" in fn and "duration: 260" in fn and "ease-out" in fn and "24 *" in fn and "calm.matches" in fn
+
+
+def test_small_form_fixes():
+    assert "Нийт хадгаламж" not in PAGE and "Хадгаламж, бэлэн мөнгө (₮)" in PAGE
+    assert "ML эрсдэлийн оноог" not in PAGE and "Нөөц сан, эрсдэл даах чадварыг тооцоход хэрэглэнэ." in PAGE
+    header, footer = PAGE[PAGE.index("<header"):PAGE.index("</header>")], PAGE[PAGE.index("<footer"):]
+    assert "results.html" not in header and re.search(r'href="/results\.html"[^>]*>AI-г хэрхэн шалгасан бэ\?</a>', footer)
+    assert re.search(r'<h2 id="profile-title" tabindex="-1">Таны профайл</h2>', PAGE)

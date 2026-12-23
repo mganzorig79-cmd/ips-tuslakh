@@ -151,8 +151,9 @@ async function init() {
   $("reset-btn").addEventListener("click", resetForm);
   $("ips-form").addEventListener("submit", (e) => e.preventDefault());
   $("ips-form").addEventListener("keydown", onEnter);
-  $("submit-btn").addEventListener("click", () => submitPlan());
+  $("submit-btn").addEventListener("click", () => { if (!settling()) submitPlan(); });
   $("next-btn").addEventListener("click", nextStep);
+  $("stepper").addEventListener("click", onStepper);
   $("back-btn").addEventListener("click", () => goStep(step - 1));
   $("edit-btn").addEventListener("click", () => goStep(1));
   for (const i of document.querySelectorAll("input.money")) {
@@ -205,16 +206,34 @@ function updateCount() {
 
 // ---------- 3 алхам ----------
 const LAST_STEP = 3;
+const NEXT_LABEL = { 1: "Үргэлжлүүлэх: Санхүү →", 2: "Үргэлжлүүлэх: Эрсдэл →" };
 let step = 1;
+let seen = 1;       // хамгийн хол хүрсэн алхам: түүн хүртэл stepper дээр дарж болно
+let readyAt = 0;    // шилжилтийн дараах богино хугацаанд дахин дарсныг үл тооно
+const section = (n) => document.querySelector(`.step[data-step="${n}"]`);
+const settling = () => performance.now() < readyAt;
 
+// Алхмыг шууд (хөдөлгөөнгүй) харуулна
 function showStep(n) {
   step = n;
-  for (const s of document.querySelectorAll(".step")) s.hidden = Number(s.dataset.step) !== n;
+  seen = Math.max(seen, n);
+  for (const s of document.querySelectorAll(".step")) {
+    s.getAnimations?.().forEach((a) => a.cancel());
+    s.hidden = Number(s.dataset.step) !== n;
+  }
   $("step-label").textContent = `Алхам ${n}/${LAST_STEP}`;
-  $("step-bar").setAttribute("aria-valuenow", n);
-  [...$("step-bar").children].forEach((x, i) => x.classList.toggle("on", i < n));
+  for (const b of $("stepper").querySelectorAll("button")) {
+    const k = Number(b.dataset.go), done = k < n;
+    b.classList.toggle("done", done);
+    b.disabled = k > seen;
+    b.firstElementChild.textContent = done ? "✓" : k;
+    if (k === n) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+    b.setAttribute("aria-label", `${k} ${b.lastElementChild.textContent}${done ? ", дууссан" : ""}`);
+  }
   $("back-btn").hidden = n === 1;
   $("next-btn").hidden = n === LAST_STEP;
+  if (n < LAST_STEP) $("next-btn").textContent = NEXT_LABEL[n];
   labelSubmit();
   $("form-error").hidden = true;
 }
@@ -222,21 +241,41 @@ function showStep(n) {
 function labelSubmit() {
   const last = step === LAST_STEP, btn = $("submit-btn");
   btn.classList.toggle("btn-primary", last);
-  btn.classList.toggle("btn-outline", !last);
+  btn.classList.toggle("btn-link", !last);
   if (!btn.disabled) btn.textContent = last ? "IPS гаргах" : "Шууд IPS гаргах";
 }
 
-// Алхам солиход focus гарчиг руу шилжинэ
+// Хуучин агуулга бүдгэрч, шинэ нь явж буй талаасаа орж ирнэ. Focus гарчиг руу шилжинэ
 function goStep(n) {
-  showStep(n);
-  $(`step-${n}`).focus({ preventScroll: true });
-  document.querySelector(".steps").scrollIntoView({ block: "start" });
+  if (settling()) return;
+  readyAt = performance.now() + 500;
+  const from = section(step), side = n > step ? 1 : -1;
+  const swap = () => {
+    showStep(n);
+    $(`step-${n}`).focus({ preventScroll: true });
+    document.querySelector(".steps").scrollIntoView({ block: "start", behavior: scrollHow() });
+  };
+  if (n === step || calm.matches || !from.animate) return swap();
+  from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }).onfinish = () => {
+    swap();
+    section(n).animate([{ opacity: 0, transform: `translateX(${24 * side}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+  };
 }
 
 function nextStep() {
+  if (settling()) return;
   const bad = findProblem(step);
   if (bad) showProblem(bad);
   else goStep(step + 1);
+}
+
+// Үзсэн алхам руу шууд очно. Урагшлахад энэ алхмын алдааг эхэлж хэлнэ
+function onStepper(e) {
+  const n = Number(e.target.closest("button")?.dataset.go);
+  if (!n || n === step || settling()) return;
+  const bad = n > step ? findProblem(step) : null;
+  if (bad) showProblem(bad);
+  else goStep(n);
 }
 
 // Enter маягтыг илгээхгүй: зөвхөн дараагийн алхам руу, эсвэл хугацааны асуултад хариулна
@@ -323,13 +362,9 @@ function showProblem(p) {
   err.hidden = false;
 }
 
-// Дүнг үгээр, бөглөсөн мэдээллийг тоогоор харуулна
-const DETAIL_IDS = ["f-goal", "f-years", "f-initial", "f-monthly", "f-age", "f-income", "f-expense", "f-savings", "f-job"];
+// Дүнг үгээр харуулна
 function updateForm() {
   for (const i of document.querySelectorAll("input.money")) i.parentElement.querySelector(".say").textContent = sayMoney(Number(bare(i.value)));
-  const done = DETAIL_IDS.filter((id) => $(id).value !== "").length + (picked("drop").length ? 1 : 0) + (picked("exp").length ? 1 : 0);
-  const total = DETAIL_IDS.length + 2;
-  $("step-filled").textContent = done === total ? "Мэдээлэл бүрэн" : `Мэдээлэл ${done}/${total}`;
 }
 
 function setChoice(name, value) {
@@ -384,6 +419,7 @@ function resetForm() {
   textIsUsers = false;
   $("kind-clear").hidden = true;
   $("text-note").hidden = true;
+  seen = 1;
   showStep(1);
   clearPending();
   updateCount();
@@ -449,6 +485,7 @@ async function submitPlan(skipYears = false) {
     setBusy(btn, false);
     labelSubmit();
     $("result-section").hidden = false;
+    $("profile-title").focus({ preventScroll: true });
     $("result-section").scrollIntoView({ behavior: scrollHow() });
   } catch (x) {
     err.textContent = x.message || "Алдаа гарлаа. Дахин оролдоно уу.";

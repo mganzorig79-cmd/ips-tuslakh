@@ -173,7 +173,7 @@ with sync_playwright() as p:
     print("\n5. /results хуудас")
     data = api("/results")[1]
     page = new_page()
-    page.click("text=Загварын үр дүн")
+    page.click("text=AI-г хэрхэн шалгасан бэ?")
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(1000)
     whole = page.inner_text("main")
