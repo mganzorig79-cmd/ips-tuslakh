@@ -287,3 +287,18 @@ def test_conflict_review_is_in_the_document():
     row = lambda p: dict(p["баримт"][7]["мөр"])["Хянах давтамж"]
     assert row(plan({"зөрчил": True}, хугацаа_жил=7)).startswith("3 сарын дараа")
     assert row(plan(хугацаа_жил=7)).startswith("Жилд нэг удаа")
+
+
+def test_document_date_is_mongolian_even_on_a_utc_server(monkeypatch):
+    # UTC 12-25 18:00 = Улаанбаатарт 12-26 02:00
+    from datetime import datetime, timezone
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 25, 18, 0, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(ips, "datetime", Clock, raising=False)
+    assert ips.today_mn().isoformat() == "2026-12-26"
+    source = open(ips.__file__, encoding="utf-8").read()
+    assert "date.today()" not in source and '"огноо": today_mn().isoformat()' in source

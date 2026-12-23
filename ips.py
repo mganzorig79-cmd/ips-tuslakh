@@ -5,7 +5,7 @@ LLM ашиглахгүй. Дүрэм бүр ил, тогтмол: ижил ор�
 хуваарилалт, хяналт). Өгөөж таамаглахгүй: зорилгод ХЭРЭГТЭЙ өгөөжийг тооцож, лавлах хүүтэй харьцуулна.
 """
 import json
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Literal
 
@@ -112,9 +112,14 @@ def instruments() -> list[dict]:
     return json.loads((config.DATA_DIR / "instruments.json").read_text(encoding="utf-8"))
 
 
+def today_mn() -> date:
+    """Улаанбаатарын огноо (UTC+8, зуны цаггүй). Render-ийн сервер UTC-ээр ажилладаг."""
+    return datetime.now(timezone(timedelta(hours=8))).date()
+
+
 def market_age_warning() -> str | None:
     mk = market()
-    days = (date.today() - date.fromisoformat(mk["шинэчилсэн"])).days
+    days = (today_mn() - date.fromisoformat(mk["шинэчилсэн"])).days
     if days <= mk["хуучирах_хоног"]:
         return None
     return f"Лавлах хүү, инфляцын тоо {days} хоногийн өмнөх байна. Шийдвэр гаргахаас өмнө шинэ тоог шалгаарай."
@@ -570,7 +575,7 @@ def build(req: PlanRequest) -> dict:
     keys = ["нас", "сарын_орлого", "сарын_зарлага", "хадгаламж", "зорилтот_дүн", "эхний_дүн", "сарын_нэмэлт", "ажлын_тогтвортой", "уналтад", "туршлага"]
     filled = sum(getattr(d, k) is not None for k in keys) + (horizon is not None)
     return {
-        "огноо": date.today().isoformat(), "хугацаа_жил": horizon, "профайл": fp, "зорилгын_шалгалт": goal,
+        "огноо": today_mn().isoformat(), "хугацаа_жил": horizon, "профайл": fp, "зорилгын_шалгалт": goal,
         "нөөц_сан": res, "хөрөнгө_оруулах_дүн": invest, "хуваарилалт": alloc, "хуваарилалтын_шалтгаан": tilt,
         "хувийн_үндэслэл": basis, "үндэслэлийн_тэмдэглэл": BASE_NOTE,
         "хямралын_бууралт": stress, "стресс": stress_tests(mix, invest, horizon, d.зорилгын_валют), "стресс_тэмдэглэл": STRESS_NOTE,
