@@ -1,6 +1,7 @@
 """Монгол текстээс IPS-ийн талбаруудыг Gemini ашиглан JSON болгон гаргана."""
 import json
 import re
+import unicodedata
 from typing import Literal, Optional
 
 from google import genai
@@ -61,6 +62,11 @@ class ExtractError(Exception):
     pass
 
 
+def _foreign_letters(answer: str | None, text: str) -> bool:
+    """Кирилл, латин биш үсэг бий юу (Gemini заримдаа гүрж үсэг хольдог). Хэрэглэгч өөрөө бичсэн бол зөвшөөрнө."""
+    return any(c.isalpha() and c not in text and not unicodedata.name(c, "").startswith(("CYRILLIC", "LATIN")) for c in answer or "")
+
+
 def analyze(text: str, attempts: int | None = None) -> dict:
     """attempts=1 бол SDK алдаа гарахад дахин оролдохгүй (үнэлгээнд хэрэглэнэ)."""
     if not config.GEMINI_API_KEY:
@@ -83,4 +89,9 @@ def analyze(text: str, attempts: int | None = None) -> dict:
     )
     data = json.loads(resp.text)
     IPSҮр.model_validate(data)  # бүтэц зөв эсэхийг дахин шалгана
+    # Эвдэрсэн тайлбарыг хасна: дүгнэлт хэвээр, хуудас бэлэн өгүүлбэрээ харуулна.
+    # тусгай_хязгаарлалт-ыг хасахгүй: ips.py түүнээс хэрэглэгчийн хоригийг таньдаг
+    for field, spare in (("зөрчлийн_тайлбар", None), ("зорилго", "Таны бичсэн зорилго")):
+        if _foreign_letters(data.get(field), clean):
+            data[field] = spare
     return {"үр_дүн": data, "нуусан_мэдээлэл": removed}
