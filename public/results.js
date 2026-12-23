@@ -118,7 +118,7 @@ function renderLLM(d) {
   body.replaceChildren();
   if (!d) { body.append(notDone()); return; }
 
-  body.append(el("p", { class: "meta" }, `Эх файл: ${d.файл} · ${d.огноо} · ${d.нийт} профайл`));
+  body.append(el("p", { class: "meta" }, `Эх файл: ${d.файл} · ${d.огноо ?? "огноо тодорхойгүй"} · ${d.нийт} профайл`));
   if (!d.llm_ажилласан) {
     body.append(el("div", { class: "empty" }, el("strong", {}, "LLM-ийн үнэлгээ хийгдээгүй"),
       el("span", { class: "muted" }, " — сүүлийн ажиллуулалт зөвхөн baseline байсан. Доор зөвхөн baseline-ийн тоо.")));
@@ -183,7 +183,7 @@ function renderRAG(d) {
   const body = $("rag-body");
   body.replaceChildren();
   if (!d) { body.append(notDone()); return; }
-  body.append(el("p", { class: "meta" }, `Эх файл: ${d.файл} · ${d.огноо} · хариулсан ${d.хариулсан}/${d.нийт}`
+  body.append(el("p", { class: "meta" }, `Эх файл: ${d.файл} · ${d.огноо ?? "огноо тодорхойгүй"} · хариулсан ${d.хариулсан}/${d.нийт}`
     + (d.хариулаагүй ? ` · хариулаагүй ${d.хариулаагүй} (оноонд тооцоогүй)` : "")));
   const t = (m, label) => tile(m ? pct(m.хувь) : "—", m ? `${label} (${m.зөв}/${m.нийт})` : `${label} — хэмжээгүй`);
   body.append(el("div", { class: "tiles" },

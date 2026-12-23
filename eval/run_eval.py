@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
@@ -108,6 +109,14 @@ def quota_summary(msg: str) -> str:
         sec = int(delay.group(1))
         out += f", {sec // 3600} цаг {sec % 3600 // 60} минутын дараа шинэчлэгдэнэ"
     return out + (f" [{qid.group(1)}]" if qid else "")
+
+
+def save_date(out: Path) -> None:
+    """Үнэлгээ хийсэн огноог (Улаанбаатарын цагаар) үр дүнгийн хажууд хадгална: /results үүнийг харуулна."""
+    path = out.parent / "dates.json"
+    dates = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    dates[out.name] = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
+    path.write_text(json.dumps(dates, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def cache_key(text: str) -> str:
@@ -238,6 +247,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=[k for k in rows[0] if k != "текст"], extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
+    save_date(a.out)
     print(f"\nҮр дүн хадгалагдлаа: {a.out}")
     if use_llm:
         print(f"LLM кэш: {CACHE_PATH} ({len(load_cache())} профайл)")

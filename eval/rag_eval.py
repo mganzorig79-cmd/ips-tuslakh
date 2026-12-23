@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import config  # noqa: E402
 import rag  # noqa: E402
-from run_eval import is_quota_error, quota_summary  # noqa: E402  (ижил дүрмээр 429 танина)
+from run_eval import is_quota_error, quota_summary, save_date  # noqa: E402  (ижил дүрмээр 429 танина)
 
 CACHE_PATH = ROOT / "eval" / "rag_cache.json"
 EXPECTED_COL = "эх_сурвалж_файл"   # байвал хайлт/иш татлагыг шалгана
@@ -107,6 +107,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
+    save_date(a.out)
 
     done = [r for r in rows if r["төлөв"] in ("хариулсан", "кэш")]
     print(f"\nҮр дүн хадгалагдлаа: {a.out}")

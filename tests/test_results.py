@@ -94,3 +94,29 @@ def test_matrix_skips_unevaluated_rows():
     m = results.confusion(rows, "llm")
     assert m["n"] == 1 and m["эрсдэлтэй_тал"] == 1
     assert results.confusion(rows[1:], "llm") is None
+
+
+def test_date_is_when_the_evaluation_ran_not_when_the_file_was_copied(tmp_path, monkeypatch):
+    # Render файлыг хуулахад файлын цаг өөрчлөгдөнө: огноог eval/dates.json-оос л авна
+    import json
+    import os
+    import run_eval
+    for name in ("results.csv", "rag_results.csv"):
+        (tmp_path / name).write_bytes((results.EVAL / name).read_bytes())
+        os.utime(tmp_path / name, (0, 0))
+    monkeypatch.setattr(results, "EVAL", tmp_path)
+    d = client.get("/results").json()
+    assert d["llm"]["огноо"] is None and d["rag"]["огноо"] is None        # мэдэхгүй бол огноо зохиохгүй
+    (tmp_path / "dates.json").write_text(json.dumps({"results.csv": "2026-12-22 19:50"}), encoding="utf-8")
+    d = client.get("/results").json()
+    assert d["llm"]["огноо"] == "2026-12-22 19:50" and d["rag"]["огноо"] is None
+    run_eval.save_date(tmp_path / "rag_results.csv")                      # үнэлгээ дуусахад огноо нэмэгдэнэ
+    d = client.get("/results").json()
+    assert d["llm"]["огноо"] == "2026-12-22 19:50" and d["rag"]["огноо"].startswith("20")
+
+
+def test_saved_dates_of_the_current_results():
+    d = client.get("/results").json()
+    assert d["llm"]["огноо"] and d["rag"]["огноо"]
+    for f in ("run_eval.py", "rag_eval.py"):
+        assert "save_date(a.out)" in (results.EVAL / f).read_text(encoding="utf-8")

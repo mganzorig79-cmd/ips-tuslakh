@@ -3,7 +3,6 @@ import csv
 import json
 import math
 import sys
-from datetime import datetime
 
 import config
 
@@ -13,8 +12,10 @@ from run_eval import TEST_FROM, metrics  # noqa: E402  (run_eval-тэй яг и�
 EVAL = config.BASE_DIR / "eval"
 
 
-def _when(path) -> str:
-    return datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+def _when(path) -> str | None:
+    """Үнэлгээ хийсэн огноо. Файлын цагийг ашиглахгүй: Render дээр тэр нь сайт шинэчилсэн цаг болдог."""
+    dates = EVAL / "dates.json"
+    return json.loads(dates.read_text(encoding="utf-8")).get(path.name) if dates.exists() else None
 
 
 def _bool(v):
